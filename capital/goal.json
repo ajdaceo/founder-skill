@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-11-29T12:36:56Z",
+ "updated_utc": "2026-11-29T15:37:52Z",
  "primary_objective": "Generate, preserve and compound capital through measurable economic activity, as an autonomous commercial operator and capital allocator for the owner (MANDATE.md, amendments 1 and 2).",
  "current_mission": "First genuine independent customer payment, delivered and supported, with a viable path to repeatable net profit.",
  "milestones": {
@@ -36,7 +36,7 @@
   "If the owner has completed set-up steps 3 and 4: request the two credentials through the secure form; send the owner a fully rendered copy of the first E6 and E4 messages from the new mailbox and a GBP 1 test invoice; record results; wait for the owner's 'go'",
   "If every condition for P1 reads met: re-check the five example companies, hand-confirm each recipient, create the GBP 195 payment link, send to ready firms in experiments/E6-assets/prospects.csv (5 on day one, max 20 a day), one follow-up after 5 days, deliver via ops/e6_build.py output when Stripe shows paid; judge 10 days after first send",
   "If every condition for P2 reads met: rebuild calendars (ops/cf_report.py), re-run ops/e4_prepare.py, hand-check each prospect's figures, send 28 emails; NO statutory requests unless three or more reservations within 14 days and the owner then approves P3",
-  "Otherwise: write the website pages (identity, services, terms, privacy) under site/, hand-check the six held E6 prospects, prepare E4 reply templates",
+  "Otherwise: finish site/ pages (identity, services, terms; privacy draft done 2026-11-29), hand-check the six held E6 prospects (needs open web). E4 reply templates done",
   "Weekly: radar pass (due on or after 2026-11-30), paper books, DASHBOARD.md, Friday report 2026-12-04",
   "Do NOT develop or spend on E3. Do NOT use the Oakmarch name for anything financial. Follow the model allocation in OPERATING.md."
  ],
@@ -68,7 +68,7 @@
   "Standing authorisations A1-A8 (none in force)",
   "Employment-contract clauses"
  ],
- "last_verified_progress": "2026-11-28 02:50Z: operator trigger set to claude-sonnet-5-5 with current prompt (verified by read-back); exposure assessed (0 views/visitors to 26 Nov per GitHub traffic log; fork cannot be made private); 115 copied addresses removed from current files; E6 reuse check written; Stripe restricted list read; all 213 E6 companies re-confirmed active at Companies House.",
+ "last_verified_progress": "2026-11-29T15:37:52Z: drafted E4 reply templates (experiments/E4-assets/reply-templates.md) and site/privacy.html (drafts, nothing sent or published). Open web still blocked (403); step A not done; no MOVED.md; no STOP.",
  "next_checkpoint": "Owner reply to the setup request; next scheduled run checks OWNER_ACTIONS.md and network access first",
  "programme": {
   "start": "2026-11-27",
