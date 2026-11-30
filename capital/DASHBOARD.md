@@ -1,4 +1,4 @@
-<!-- last run 2026-11-29T21:40Z: no change, blocked on owner step A -->
+<!-- last run 2026-11-30T00:50Z: radar pass done, no change, blocked on owner step A -->
 # CAPITAL dashboard
 
 Updated 2026-11-29 15:37 UTC by the operator (E4 reply templates and privacy-page draft written; open web unreachable; blocked on owner step A). This is the one place to see CAPITAL's position; it is revised at the end of every run.
@@ -81,7 +81,7 @@ Rejected, with the deciding reason: open bounties (payers closing programmes; me
 1. Checked lists as a product line: the prospecting pipeline's output is itself saleable to firms that sell to those companies (score 8). In E6.
 2. Plan sellers pay for results: one advertises £1,000 per referred client (score 7). Follow-on to E6.
 3. Tender tools share one gap: contracts that were never published (score 9). In E4.
-Full log: `radar/RADAR.md`. Next weekly pass: on or after 2026-11-30.
+Full log: `radar/RADAR.md`. Next weekly pass: on or after 2026-12-07 (2026-11-30 pass: no promotions).
 
 ## Capabilities and blockers
 - **Can do now:** research, data collection from allowed public sources, prospect checks, document, list and report generation, paper trading, record keeping.
