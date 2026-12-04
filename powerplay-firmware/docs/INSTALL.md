@@ -1,7 +1,11 @@
 # Building and installing OpenPlay
 
-**Do not install anything until you have read `SAFETY.md` and made the backup in
-SAFETY §2.** Each step below is reversible as long as the device still boots.
+**Windows users: use the ZIP package and follow its `START-HERE.html`.** It does
+everything below, including the checks. This page is the manual and from-source route.
+
+**Do not install anything until a programmer read of the flash chip has been proven
+(`RECOVERY.md` §3).** Each step below is reversible through the SD card as long as
+the device still boots. If it does not boot, only the programmer can fix it.
 
 ## 1. Get the official stock firmware
 
@@ -40,16 +44,21 @@ python3 tools/build.py --base /path/to/stock/powerplay.bin --out build/powerplay
 ```
 
 The build prints a manifest (also written to `build/powerplay.manifest.json`) that
-lists every changed word. The reference build of v0.1.0 has SHA-256
-`61ee79f0b65f8d056fc3f7ca46f31ecaaf922271760c38aa898bf8b5d2ba0817`.
+lists every changed word. The reference build of v0.1.1 has SHA-256
+`@@HASH@@`.
 Rebuilding with arm-none-eabi-gcc 13.2.1 reproduces it. Other compiler versions give a
 different but equivalent payload.
 
-Run the tests:
+Run the tests (Node.js is needed for the editor parity tests):
 
 ```sh
-python3 tests/test_looks.py
-PP_STOCK_BIN=/path/to/stock/powerplay.bin python3 tests/test_emu.py
+PP_STOCK_BIN=/path/to/stock/powerplay.bin sh tests/run_all.sh
+```
+
+Build the Windows package from the vendor ZIP (needs `pip install markdown`):
+
+```sh
+python3 tools/make_package.py --stock-zip /path/to/powerplayv2_0032_01.zip
 ```
 
 ## 4. Install OpenPlay
@@ -59,7 +68,7 @@ PP_STOCK_BIN=/path/to/stock/powerplay.bin python3 tests/test_emu.py
 2. Power on and let the update finish, exactly as in step 2.
 3. Delete `powerplay.bin` from the card and reboot.
 4. **Check that it is alive:** after boot, the card should contain `OPENPLAY.LOG`
-   with `OpenPlay 0.1.0` and `config=none (stock)`. Record a short clip: it should be
+   with `OpenPlay 0.1.1` and `config=none (stock)`. Record a short clip: it should be
    identical in behaviour to stock.
 
 ## 5. Use looks

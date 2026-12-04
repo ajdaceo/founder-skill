@@ -80,9 +80,10 @@ installable update file that restores v1, via the same SD procedure. This is unt
 
 | File | Source | Purpose |
 |---|---|---|
-| `powerplay_v1_…_nor.bin` | Your device (§2) | Full original backup (v1 + your settings) |
+| `My-Backups\PowerPlay-original-NOR-*.bin` | Your device (§2, helper [2]) | Full original backup (v1 + your settings) |
+| `My-Backups\PowerPlay-programmer-read-*.bin` | SPI programmer (helper [6]) | Proven backup; the one to write back if the device will not boot |
 | `powerplayv2_0032_01.zip` | ImmersionRC website | Official stock v2, the patch base and the revert target |
-| `openplay-0.1.0-powerplay.bin` + `.manifest.json` | `tools/build.py` | The modified build. The manifest lists every change |
+| `Firmware-OpenPlay/powerplay.bin` + `openplay-manifest.json` | Windows package or `tools/build.py` | The modified build. The manifest lists every change |
 
 ## 4. Recovery ladder
 
