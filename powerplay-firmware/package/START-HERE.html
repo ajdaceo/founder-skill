@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenPlay for the white PowerPlay: start here</title>
+<style>
+body{font:16px/1.55 "Segoe UI",system-ui,sans-serif;max-width:52em;margin:2em auto;padding:0 1em;color:#1b1b1b}
+h1{margin-bottom:.2em}h2{margin-top:2em;border-bottom:2px solid #ddd;padding-bottom:.2em}
+.sub{color:#555;margin-top:0}
+ol>li{margin:.6em 0}
+.pc,.pp,.hw{display:inline-block;font-size:.78em;font-weight:600;padding:.05em .5em;border-radius:3px;margin-right:.4em;vertical-align:1px}
+.pc{background:#e3f0ff;color:#0b4f9c}.pp{background:#fff1d6;color:#8a5300}.hw{background:#fde4e4;color:#9b1c1c}
+.box{border:1px solid #ccc;border-left:5px solid #0b4f9c;padding:.6em 1em;margin:1em 0;background:#f8fbff}
+.stop{border-left-color:#c62828;background:#fff6f6}
+.ok{border-left-color:#2e7d32;background:#f5fbf5}
+table{border-collapse:collapse;margin:.8em 0}th,td{border:1px solid #ccc;padding:.4em .6em;vertical-align:top;text-align:left}th{background:#f3f3f3}
+kbd,code{font-family:Consolas,monospace;background:#f1f1f1;padding:0 .3em;border-radius:3px}
+</style>
+</head>
+<body>
+<h1>OpenPlay for the white PowerPlay</h1>
+<p class="sub">Your physical steps, in order. Each step is short. Nothing is flashed until stage C,
+and the helper refuses to prepare a flash until stage B has proven you can recover.</p>
+
+<div class="box">
+<b>Labels:</b> <span class="pc">PC</span> at the computer &nbsp;
+<span class="pp">PowerPlay</span> with the card in the PowerPlay &nbsp;
+<span class="hw">Hardware</span> needs the programmer.<br>
+<b>The helper:</b> double-click <code>OpenPlay-Helper.cmd</code> in this folder, then type the number shown.
+It finds the microSD card by itself (or asks for the drive letter), checks every file it copies,
+and tells you what to do next.<br>
+<b>The card:</b> use the PowerPlay's own microSD card (FAT32). Copy off any recordings you want to keep first.
+The helper never formats the card or touches recordings.
+</div>
+
+<h2>Stage 0: check the download (1 minute)</h2>
+<ol>
+<li><span class="pc">PC</span> Unzip this ZIP to an ordinary folder (for example <code>Documents\OpenPlay</code>). Do not run it from inside the ZIP.</li>
+<li><span class="pc">PC</span> Double-click <code>Verify-Package.cmd</code>. It must end with <b>ALL FILES VERIFIED</b>.
+If Windows shows "Windows protected your PC", click <i>More info → Run anyway</i>: the scripts are plain text you can read in Notepad.</li>
+</ol>
+
+<h2>Stage A: backup and picture test (about 15 minutes, nothing flashed)</h2>
+<p>This answers the key question with the stock firmware alone: <b>does the picture-processing block that
+OpenPlay changes also affect the recording, or only the screen?</b> If it is screen-only, looks would
+never appear in your recordings, and there is no reason to go further.</p>
+<ol>
+<li><span class="pc">PC</span> Card in the PC → helper <b>[1]</b>.</li>
+<li><span class="pp">PowerPlay</span> Card in the PowerPlay → power on → wait <b>2 minutes</b> → power off.
+The screen may freeze: that is the backup being written. If it will not switch off, hold the power button for 10 seconds.</li>
+<li><span class="pc">PC</span> Card in the PC → helper <b>[2]</b>. It saves the backup to <code>My-Backups</code> and puts the picture test on the card.
+<br><i>If it says the backup is empty, that is fine: your v1 firmware has no backup feature, and stage B makes the backup instead.</i></li>
+<li><span class="pp">PowerPlay</span> Card in → power on → power off → power on again (the test settings take effect on the second start).
+Look at the live picture: colour should be almost gone and contrast very high.
+<b>Record 20 seconds</b> → power off.</li>
+<li><span class="pc">PC</span> Card in the PC. Play the new recording, then use the table below. Then helper <b>[4]</b>.</li>
+<li><span class="pp">PowerPlay</span> Card in → power on → power off → power on again. Colour is back to normal.</li>
+</ol>
+<table>
+<tr><th>Screen</th><th>Recording</th><th>What it means</th></tr>
+<tr><td>Grey, harsh</td><td>Grey, harsh</td><td><b>Best case.</b> The picture block feeds the recorder, so looks will be recorded. Continue.</td></tr>
+<tr><td>Grey, harsh</td><td>Normal colour</td><td>Screen only. Looks would not be recorded. <b>Stop here</b> and tell me.</td></tr>
+<tr><td>Normal</td><td>Normal</td><td>Helper [4] will say whether <code>DONE.TXT</code> appeared. If not, your v1 firmware ignores the test file: repeat stage A steps 3 to 6 after stage C (use helper <b>[3]</b> instead of [2]).</td></tr>
+</table>
+
+<h2>Stage B: prove you can recover (about 1 hour, once)</h2>
+<div class="box stop"><b>Why this is not optional:</b> the SD-card updater lives inside the firmware. If a new firmware
+ever fails to start, the card is never read, and only a flash-chip programmer can bring the PowerPlay back.
+This stage proves that the programmer works on <i>your</i> unit before anything is flashed. It only reads the chip.</div>
+<ol>
+<li><span class="hw">Hardware</span> Buy a <b>CH341A programmer with 3.3 V logic</b> and a <b>SOIC-8 clip</b> (sold together as a kit, roughly A$20–30). Details: <a href="RECOVERY.html">RECOVERY.html</a> §2.</li>
+<li><span class="pc">PC</span> Install the CH341A driver and NeoProgrammer.</li>
+<li><span class="hw">Hardware</span> Open the case, photograph both sides of the board, disconnect the battery, clip onto the flash chip (red wire = pin 1).
+NeoProgrammer: <b>Detect → Read</b>, save <code>read1.bin</code>. Remove and re-attach the clip, read again, save <code>read2.bin</code>. (RECOVERY.html §3.)</li>
+<li><span class="pc">PC</span> Helper <b>[6]</b> → give it both files. It must say <b>RECOVERY PROVEN</b>.
+If not, follow RECOVERY.html §5 and <b>stop</b>.</li>
+<li><span class="hw">Hardware</span> Reconnect the battery and close the case. Copy <code>My-Backups</code> to a USB stick or cloud storage.</li>
+</ol>
+
+<h2>Stage C: official stock firmware v2 (about 15 minutes)</h2>
+<p>This puts your unit on the exact ImmersionRC firmware OpenPlay is built from, using an unmodified vendor file first.</p>
+<ol>
+<li>Charge the PowerPlay fully. A power cut during any update can stop it booting.</li>
+<li><span class="pc">PC</span> Helper <b>[7]</b>.</li>
+<li><span class="pp">PowerPlay</span> Card in → power on → <b>do not touch it</b> until the update has finished and it is back on the live view (allow 10 minutes).</li>
+<li><span class="pc">PC</span> Card in the PC → helper <b>[C]</b> (removes the update file so it does not run again).</li>
+<li><span class="pp">PowerPlay</span> Power on. Check the firmware version in the menu (expect <code>0002.0032.0001</code>), record 20 seconds, play it back.</li>
+</ol>
+<div class="box stop"><b>If it does not start after the update:</b> leave it switched off and use RECOVERY.html §4 to write your
+programmer read back. That returns it exactly to how it was, including v1. Then tell me what happened.</div>
+
+<h2>Stage D: OpenPlay (about 15 minutes)</h2>
+<ol>
+<li><span class="pc">PC</span> Helper <b>[8]</b>.</li>
+<li><span class="pp">PowerPlay</span> Card in → power on → wait for the update to finish and the live view to return.</li>
+<li><span class="pc">PC</span> Card in the PC → helper <b>[C]</b>.</li>
+<li><span class="pp">PowerPlay</span> Power on, record 20 seconds, power off. It should behave exactly like stage C.</li>
+<li><span class="pc">PC</span> Card in the PC → helper <b>[S]</b>. It must show <code>OpenPlay 0.1.1</code> and <code>config=none (stock)</code>. Then helper <b>[9]</b> (puts the looks file on the card, set to <code>noir</code>).</li>
+<li><span class="pp">PowerPlay</span> Power on. The live view should be <b>black and white with strong contrast</b>. Record 20 seconds.</li>
+<li><span class="pc">PC</span> Play the recording: it should also be black and white. Helper <b>[S]</b> shows the log.</li>
+</ol>
+<div class="box ok"><b>Send me:</b> the text helper [S] shows, whether the stage A and stage D recordings matched the screen,
+the chip marking from stage B, and a photo of the board. That is everything needed for the next version.</div>
+<div class="box"><b>Turning looks off:</b> helper <b>[N]</b>, then restart the PowerPlay. <b>Back to stock:</b> helper <b>[7]</b>.
+If anything at all seems wrong, use helper <b>[7]</b> first.</div>
+
+<h2>Making your own looks</h2>
+<ol>
+<li><span class="pc">PC</span> Open <code>Looks\OpenPlay-Looks-Editor.html</code> in Edge or Chrome. It works offline.</li>
+<li>Pick or create a look, move the sliders, and compare before and after on the test picture or on a frame from your own footage.
+Choose which look is active.</li>
+<li>Click <b>Save LOOKS.TXT</b> and save it to the root of the microSD card (replace the old one).
+Or save it over <code>Looks\LOOKS.TXT</code> in this folder and use helper <b>[9]</b>.</li>
+<li>Put the card in the PowerPlay and power on. The active look is applied when the card is read.</li>
+</ol>
+<p>Sliders marked <i>exp.</i> are experimental: the hardware may not accept them. Bitrate settings stay at stock
+until you change them; raise them a step at a time and check recordings for stutter.</p>
+
+<h2>What is proven and what is not</h2>
+<table>
+<tr><th>Proven (on a PC)</th><th>Not proven until you do the steps above</th></tr>
+<tr><td>Every changed byte is listed and checked. With no looks file, OpenPlay sends the hardware exactly the
+stock values (emulated against the real firmware code). 42 automated tests pass. An independent audit was done (Docs\AUDIT.html).</td>
+<td>That stock v2 runs on your exact unit. That looks appear in recordings. That the programmer reads your chip in-circuit.
+That experimental looks and higher bitrates work on the real hardware.</td></tr>
+</table>
+<p>More detail: <a href="RECOVERY.html">RECOVERY.html</a>, <a href="Docs/AUDIT.html">Docs\AUDIT.html</a>,
+<a href="Docs/TESTING.html">Docs\TESTING.html</a>, <a href="Docs/LOOKS.html">Docs\LOOKS.html</a>.</p>
+</body>
+</html>

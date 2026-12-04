@@ -1,7 +1,12 @@
 # Safety, backups and recovery
 
 Read this before installing anything. **Nothing in this project has been run on a
-real PowerPlay yet.** All testing so far is static analysis and emulation (`TESTING.md`).
+real PowerPlay yet.** All testing so far is static analysis, emulation and an
+independent code audit (`TESTING.md`, `AUDIT.md`).
+
+**Rule: no firmware, stock or OpenPlay, is installed until an SPI programmer has
+read your flash chip twice with identical results** (`RECOVERY.md` §3; helper step
+[6]). The Windows helper enforces this.
 
 ## 1. How the device boots, and why it matters
 
@@ -13,7 +18,8 @@ power on → IPL (NOR 0x2000) → loads the application (NOR 0xD000) → app mou
 The SD-card updater lives inside the **application**. The IPL does not have it.
 So **if a modified application crashes before the SD card is mounted, the device
 cannot reflash itself from SD.** Recovery then needs an external SPI programmer
-(§4, level 3).
+(`RECOVERY.md`). This also applies to the official v2 update, because it rewrites the
+boot loader too.
 
 How OpenPlay is designed around this:
 
@@ -45,6 +51,8 @@ How OpenPlay is designed around this:
    NOR half-written. Use a charged battery and do not interrupt the update.
 
 ## 2. Make a full backup first (no tools needed)
+
+The Windows helper does steps 1–3 and 6–7 for you (menu [1] and [2]).
 
 The stock application has a built-in NOR dump (`FIRMWARE_FORMAT.md` §4). It was
 confirmed in the v2 image. **Whether v1 0001.0032.0055 has it is unknown.**
@@ -83,9 +91,9 @@ installable update file that restores v1, via the same SD procedure. This is unt
 | 0 | A look is wrong or ugly | Edit `LOOKS.TXT`, set `active = none`, or add an empty `NOFX.TXT`, then reboot |
 | 1 | Anything odd, device still boots | Copy **stock** `powerplay.bin` to the card and power on. Standard update; there is no version check, so going back is allowed |
 | 2 | Device boots but crashes when a card is inserted | Power on **without** a card, then insert a card that holds only stock `powerplay.bin`. If it still fails, try a freshly formatted card with only that file |
-| 3 | No boot at all | External SPI-NOR programmer (e.g. CH341A + SOIC-8 clip, ~US$10–15) to write your §2 backup (or the stock NOR image `nor.bin` from `ppfw.py unpack`) directly to the flash chip. Requires opening the case |
-| 3b | Alternative to 3 (unverified) | The IPL has an SD-boot path selected by a hardware boot strap (`FIRMWARE_FORMAT.md` §2a). Its pin and file name are not yet identified |
+| 3 | No boot at all | SPI programmer (CH341A with 3.3 V logic + SOIC-8 clip) writes **your own** read back to the chip. Full procedure, and what to do if the clip will not read reliably: `RECOVERY.md`. Never write `powerplay.bin` (a container) or `nor.bin` (lacks your settings area) |
+| 3b | Alternatives to 3 (unverified) | Desoldering the chip; Mercury5 I2C ISP over the PM_UART pins; SD/UART boot straps (`RECOVERY.md` §5) |
 | — | UART console | 3.3 V TTL pads give the `UART>` shell and boot logs. Very useful for diagnosis; pinout not yet identified |
 
-Level 3 is the worst case and is why §2 matters: with a NOR backup, even a full
-brick is a one-hour hardware fix rather than a loss.
+Level 3 is the worst case. Because the programmer read is proven *before* any flash,
+even a full brick is a half-hour fix rather than a loss.

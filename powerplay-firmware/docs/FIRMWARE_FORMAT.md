@@ -76,7 +76,8 @@ size (used by the updater), `[7]` = 1.
 | Evidence | Conclusion |
 |---|---|
 | `AITS`, `MCR5`, `AITLOGO`, `AHC_*`/`MMPS_*`/`MMPF_*` APIs | Alpha Imaging Technology "car-DV" SDK (AIT was absorbed into MStar) |
-| Build path `build/316d_32_128_msw/out/*.c`, `drv_scl_*`, `MsOS_rtk.c`, `rtk*.c`, writes to `0x1F2008xx` (MStar RIU) | **MStar MSC316D-class SoC** ("Infinity" family, single Cortex-A7 with NEON/VFP), running MStar's **RTK RTOS** (no Linux) |
+| Build path `build/316d_32_128_msw/out/*.c`, `drv_scl_*`, `MsOS_rtk.c`, `rtk*.c`, writes to `0x1F2008xx` (MStar RIU) | MStar RTK RTOS (no Linux) on an MStar SoC. The `316d` build tag is misleading on its own |
+| `MV5_CarDV_SDK`, `Mercury5` strings in the app; IPL banner `Chip: M5U` | **SigmaStar/MStar Mercury5** (SSC833x car-DV family), single Cortex-A7 with NEON/VFP. Earlier drafts said MSC316D ("Infinity"); that was wrong |
 | `SD:\SD_8339.bin` in the updater | Updater code shared with the MStar "8339" car-DVR line |
 | `tvp5150_cus_camsensor_*`, `pCus_BT656_GetSrcType` | **TI TVP5150** composite decoder → BT.656 into the SoC |
 | Capture setup PAL 720×288 and NTSC 720×240 (`0x20008270`) | Captures **fields**. Recordings are field-woven 720×576i / 720×480i |

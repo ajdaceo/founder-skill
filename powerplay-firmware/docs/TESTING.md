@@ -1,14 +1,16 @@
 # Testing
 
-## 1. Automated results (v0.1.0)
+## 1. Automated results (v0.1.1)
 
-Run with `PP_STOCK_BIN=<stock powerplay.bin> sh tests/run_all.sh`. The last run: **39 tests, all passing.**
+Run with `PP_STOCK_BIN=<stock powerplay.bin> sh tests/run_all.sh`. The last run: **42 tests, all passing.**
 
 | Suite | Tests | What it proves |
 |---|---|---|
-| `test_looks.py` (host, native build of `looks.c`) | 25 | Fixed-point log2/exp2 accuracy. Identity look is bit-exact for all 1024 inputs. Each tone stage is within 1.5 LSB (10-bit) of a floating-point reference. Monotonicity of all non-experimental stages. DLC hi/lo encoding at the firmware's bit shifts, touching only curve bytes. Colour-matrix scaling and clamping. Parser: example file has 0 warnings; Windows BOM/CRLF; `active` by name/number/none; clamping; curve validation; limits; 3,000 random/garbage inputs without failure. Bitrate rule equal to stock when not configured |
+| `test_looks.py` (host, native build of `looks.c`) | 26 | Fixed-point log2/exp2 accuracy. Identity look is bit-exact for all 1024 inputs. Each tone stage is within 1.5 LSB (10-bit) of a floating-point reference. Monotonicity of all non-experimental stages. DLC hi/lo encoding at the firmware's bit shifts, touching only curve bytes. Colour-matrix scaling and clamping. Parser: example file has 0 warnings; Windows BOM/CRLF; `active` by name/number/none; clamping; curve validation; limits; 3,000 random/garbage inputs without failure. Bitrate rule equal to stock when not configured. Every stage output stays in range for extreme curves (regression test for a 32-bit overflow fixed in v0.1.1) |
+| `test_editor.py` (needs Node.js) | 2 | The Windows looks editor's JavaScript engine gives **identical** curves and colour gains to the C firmware code for 300 random looks plus every example. Files the editor writes parse in the C parser with 0 warnings and the same values |
 | `test_roundtrip.py` | 2 | `ppfw` unpack → pack reproduces the vendor file byte for byte. A corrupted byte is detected |
 | `test_emu.py` (Unicorn, stock vs OpenPlay images side by side) | 12 | See below |
+| Windows helper (PowerShell 7.4 on Linux, simulated card) | manual | Every menu action on a simulated card. Copies are checked by SHA-256. Bad dumps are rejected (wrong size, no `MCR5`, blank, two reads differing). Steps 7 and 8 refuse to run until step 6 has passed. Not yet run on Windows PowerShell 5.1 itself |
 
 `test_emu.py` details:
 
@@ -27,9 +29,9 @@ Run with `PP_STOCK_BIN=<stock powerplay.bin> sh tests/run_all.sh`. The last run:
 | `test_bitrate_override` | `bitrate_pct=150, bitrate_max_kbps=16000` gives the predicted values for all main-stream table entries. The sub-stream is unchanged |
 | `test_garbage_files_do_not_crash` | Random LOOKS.TXT files of 0–9,000 bytes do not crash |
 
-Measured in emulation: `fx_sd_mounted` uses **176 bytes** of stack. The payload is
-14,792 bytes of code and data plus zeroed state (ends at `0x20454708`, leaving 14.2 KiB of
-the cave free). It contains no VFP/NEON instructions and no hardware divide.
+Measured in emulation: `fx_sd_mounted` uses about **176 bytes** of stack. The payload
+ends at `0x20454C8C`, leaving about 13 KiB of the cave free. It contains no VFP/NEON
+instructions and no hardware divide (64-bit division comes from libgcc).
 
 ### What emulation does not cover
 
@@ -39,19 +41,24 @@ timing of real events are also stubbed. Everything below needs the device.
 
 ## 2. Hardware test plan
 
-Each step needs your approval before it is run. Steps H0–H2 change nothing on the
-device.
+The physical steps are in `START-HERE.html` in the Windows package, as stages
+0–D. This table lists what each stage proves.
 
-| # | Step | Pass criteria | If it fails |
+| Stage | What it proves | Pass | If it fails |
 |---|---|---|---|
-| H0 | NOR backup via `DumpNor2SD.bin` (SAFETY §2) | 8,388,608-byte file saved twice | v1 lacks the feature: decide whether to proceed without a backup or get an SPI programmer first |
-| H1 | Install official stock v2 (INSTALL §2) | Boots; records; settings work | Revert with your v1 dump packed by `ppfw.py pack` |
-| H2 | Record 1 min stock v2 at each resolution/frame rate | Reference clips for comparison | — |
-| H3 | Install OpenPlay with no LOOKS.TXT | `OPENPLAY.LOG` appears with `config=none (stock)`. Clips are indistinguishable from H2 | Reflash stock v2 (level 1) |
-| H4 | Add `LOOKS.TXT` with `active = noir`, reboot | Screen is black and white, high contrast. **Recorded clip is also black and white** (answers the key question) | If screen only: looks are display-only, which must be reported |
-| H5 | Try `cinema`, `punch`, `fade`, `crush`, `poster` | Visible and as described | Tune values |
-| H6 | Try `solar`, `negative` | Shows whether non-monotonic curves are accepted | Mark them unsupported |
-| H7 | Change BRIGHTNESS/CONTRAST/SATURATION in the menu with a look active | Look stays applied on top | — |
-| H8 | `bitrate_max_kbps = 12000`, `bitrate_pct = 150`; record 5 min at the highest setting | File bitrate ≈ 11.5 Mbps in MediaInfo, no stutter, no dropped frames | Lower, or leave stock |
-| H9 | Repeat H8 at 16000, then 20000 | As H8 | Keep the last good value |
-| H10 | Revert to stock v2 (level 1) | Works | — |
+| A1–A3 | v1 has the built-in NOR backup | 8,388,608-byte `DumpNor2SD.bin` with `MCR5` header | Stage B's programmer read becomes the backup |
+| A4–A6 | Stock picture settings (the same VIP blocks as OpenPlay) reach the **recording** | Recording looks like the screen (grey, harsh) | Screen only: stop, looks would not be recorded. No change and no `DONE.TXT`: repeat after stage C |
+| B | Recovery works on this unit | Two programmer reads identical and valid (helper: `RECOVERY PROVEN`) | Do not flash. `RECOVERY.md` §5 |
+| C | Official v2 runs on this exact v1 board | Boots, menu shows 0002.0032.0001, records | Write the stage B read back (`RECOVERY.md` §4) |
+| D1–D4 | OpenPlay boots and is transparent with no looks | Behaves like C; `OPENPLAY.LOG` says `OpenPlay 0.1.1`, `config=none (stock)` | Helper [7] (stock v2) |
+| D5–D7 | A look reaches screen **and** recording | Both black and white with `noir` | Report; helper [N] or [7] |
+
+After that, optional and one at a time:
+
+| # | Step | Pass |
+|---|---|---|
+| H5 | Try `cinema`, `punch`, `fade`, `crush`, `poster` | Visible and as described |
+| H6 | Try `solar`, `negative` (experimental) | Shows whether non-monotonic curves are accepted |
+| H7 | Change BRIGHTNESS/CONTRAST/SATURATION in the menu with a look active | The look stays applied on top |
+| H8 | `bitrate_max_kbps = 12000`, `bitrate_pct = 150`; record 5 min at the highest setting | About 11.5 Mbps in MediaInfo, no stutter, no dropped frames |
+| H9 | Repeat H8 at 16000, then 20000 | As H8; keep the last good value |

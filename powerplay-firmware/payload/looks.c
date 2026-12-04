@@ -102,7 +102,9 @@ static uint32_t curve_lookup(const struct look *l, uint32_t x)
             int dx = px[i] - px[i - 1];
             if (dx <= 0)
                 return (uint32_t)py[i];
-            return (uint32_t)(py[i - 1] + ((int)x - px[i - 1]) * (py[i] - py[i - 1]) / dx);
+            /* 64-bit product: (x - px) * dy can exceed 2^31 on steep segments */
+            return (uint32_t)(py[i - 1] +
+                              (int32_t)((int64_t)((int)x - px[i - 1]) * (py[i] - py[i - 1]) / dx));
         }
     }
     return (uint32_t)py[m - 1];
@@ -146,6 +148,8 @@ int look_eval(const struct look *l, int v)
         uint32_t q = (x * n + U16 / 2) / U16;
         x = q * U16 / n;
     }
+    if (x > U16)
+        x = U16;
     if (l->solarize && x > (uint32_t)l->solarize * 257)
         x = U16 - x;
     if (l->invert)

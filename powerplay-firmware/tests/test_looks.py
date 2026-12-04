@@ -94,6 +94,21 @@ class Curves(unittest.TestCase):
             self.assertTrue(all(b >= a for a, b in zip(ys, ys[1:])), p)
             self.assertTrue(all(0 <= y <= 1023 for y in ys), p)
 
+    def test_outputs_always_in_range(self):
+        # regression: a steep curve segment overflowed a 32-bit product (gave 1801)
+        rnd = random.Random(3)
+        for _ in range(400):
+            xs = sorted(rnd.sample(range(256), rnd.randint(1, 8)))
+            kw = dict(curve=[(x, rnd.randint(0, 255)) for x in xs])
+            if rnd.random() < 0.5: kw["solarize"] = rnd.randint(1, 255)
+            if rnd.random() < 0.5: kw["contrast"] = rnd.randint(-100, 100)
+            if rnd.random() < 0.3: kw["exposure"] = rnd.randint(-300, 300)
+            lk = hostlib.look(LIB, **kw)
+            for v in range(0, 1024, 3):
+                self.assertTrue(0 <= LIB.look_eval(ctypes.byref(lk), v) <= 1023, kw)
+        lk = hostlib.look(LIB, solarize=77, curve=[(30, 8), (191, 220)])
+        self.assertTrue(all(0 <= LIB.look_eval(ctypes.byref(lk), v) <= 1023 for v in range(1024)))
+
     def test_curve_points(self):
         lk = hostlib.look(LIB, curve=[(128, 64)])
         self.assertEqual(LIB.look_eval(ctypes.byref(lk), 0), 0)

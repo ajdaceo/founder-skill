@@ -15,8 +15,8 @@
 #include "fw_api.h"
 #include "looks.h"
 
-#define OP_VERSION_STR "0.1.0"
-#define OP_VERSION     0x000100u
+#define OP_VERSION_STR "0.1.1"
+#define OP_VERSION     0x000101u
 
 struct op_header {
     char     magic[4];       /* "OPLY" */
@@ -30,14 +30,20 @@ const struct op_header op_header = { { 'O', 'P', 'L', 'Y' }, OP_VERSION, sizeof(
 
 /* ------------------------------------------------------------------ state */
 
-static struct config g_cfg;                  /* zero = no looks, stock bitrate */
-static int           g_cfg_valid;            /* g_cfg has been initialised     */
+/* Double-buffered configuration. fx_sd_mounted parses into the buffer that is
+ * not live and then publishes it with a single aligned pointer store, so the
+ * bitrate and picture hooks (which run in other RTOS tasks) never see a
+ * half-written config. NULL = no card read yet: every hook behaves as stock. */
+static struct config g_cfg_buf[2];
+static const struct config *volatile g_live;
 static char          g_text[CFG_TEXT_MAX];
 
 static uint8_t g_dlc_stock[DLC_CFG_COPY];    /* last struct the firmware built */
-static uint8_t g_dlc_work[DLC_CFG_COPY];
+static uint8_t g_dlc_work[DLC_CFG_COPY];     /* used only by fx_dlc_filter     */
+static uint8_t g_dlc_re[DLC_CFG_COPY];       /* used only by reapply()         */
 static int16_t g_mtx_stock[9];
-static int16_t g_mtx_work[9];
+static int16_t g_mtx_work[9];                /* used only by fx_matrix_filter  */
+static int16_t g_mtx_re[9];                  /* used only by reapply()         */
 static int     g_have_dlc, g_have_mtx;
 static int     g_nonstock;                   /* a non-identity look is applied */
 static uint32_t g_mounts, g_dlc_calls, g_mtx_calls, g_br_calls, g_last_br_in, g_last_br_out;
@@ -119,7 +125,8 @@ static void file_write(const char *path, const char *buf, u32 n)
 
 static const struct look *active_look(void)
 {
-    return g_cfg_valid ? cfg_active(&g_cfg) : 0;
+    const struct config *c = g_live;
+    return c ? cfg_active(c) : 0;
 }
 
 /* Replaces `bl MDrvDecSclVipSetDlcConfig` at the end of the DLC builder. */
@@ -157,11 +164,12 @@ void fx_matrix_filter(int16_t *m)
 uint32_t fx_bitrate(uint32_t table_bps)
 {
     const unsigned char *menu = fw_menu_get();
+    const struct config *c = g_live;
     uint32_t out;
-    if (!g_cfg_valid)
+    if (!c)
         out = (menu[0xD] == 0 && table_bps >= STOCK_BITRATE_CAP) ? STOCK_BITRATE_CAP : table_bps;
     else
-        out = cfg_bitrate(&g_cfg, table_bps, menu[0xD]);
+        out = cfg_bitrate(c, table_bps, menu[0xD]);
     g_br_calls++;
     g_last_br_in = table_bps;
     g_last_br_out = out;
@@ -173,29 +181,29 @@ static void reapply(void)
 {
     const struct look *l = active_look();
     if (g_have_dlc) {
-        memcpy(g_dlc_work, g_dlc_stock, DLC_CFG_COPY);
-        if (l) look_apply_dlc(l, g_dlc_work);
-        fw_vip_set_dlc(g_dlc_work);
+        memcpy(g_dlc_re, g_dlc_stock, DLC_CFG_COPY);
+        if (l) look_apply_dlc(l, g_dlc_re);
+        fw_vip_set_dlc(g_dlc_re);
     }
     if (g_have_mtx) {
-        memcpy(g_mtx_work, g_mtx_stock, sizeof g_mtx_work);
-        if (l) look_apply_matrix(l, g_mtx_work);
-        fw_vip_set_matrix(g_mtx_work);
+        memcpy(g_mtx_re, g_mtx_stock, sizeof g_mtx_re);
+        if (l) look_apply_matrix(l, g_mtx_re);
+        fw_vip_set_matrix(g_mtx_re);
     }
 }
 
-static void write_log(const char *source)
+static void write_log(const struct config *c, const char *source)
 {
-    const struct look *l = active_look();
+    const struct look *l = cfg_active(c);
     g_log_len = 0;
     log_s("OpenPlay " OP_VERSION_STR "\r\nmount=");     log_u(g_mounts);
     log_s("\r\nconfig=");                              log_s(source);
-    log_s("\r\nlooks=");                               log_i(g_cfg.nlooks);
+    log_s("\r\nlooks=");                               log_i(c->nlooks);
     log_s("\r\nactive=");                              log_s(l ? l->name : "stock");
-    log_s("\r\nwarnings=");                            log_i(g_cfg.warnings);
-    if (g_cfg.warnings) { log_s(" first_line=");       log_i(g_cfg.first_bad_line); }
-    log_s("\r\nbitrate_pct=");                         log_i(g_cfg.bitrate_pct);
-    log_s("\r\nbitrate_max_kbps=");                    log_i(g_cfg.bitrate_max_kbps);
+    log_s("\r\nwarnings=");                            log_i(c->warnings);
+    if (c->warnings) { log_s(" first_line=");       log_i(c->first_bad_line); }
+    log_s("\r\nbitrate_pct=");                         log_i(c->bitrate_pct);
+    log_s("\r\nbitrate_max_kbps=");                    log_i(c->bitrate_max_kbps);
     log_s("\r\ndlc_seen=");                            log_u(g_dlc_calls);
     log_s("\r\nmatrix_seen=");                         log_u(g_mtx_calls);
     log_s("\r\nbitrate_queries=");                     log_u(g_br_calls);
@@ -221,29 +229,35 @@ void fx_sd_mounted(void)
     if (file_exists("SD:\\powerplay.bin"))
         return;                               /* firmware update pending: do nothing */
 
-    cfg_default(&g_cfg);
-    if (file_exists("SD:\\NOFX.TXT")) {
-        source = "NOFX.TXT (all effects off)";
-    } else {
-        n = file_read("SD:\\LOOKS.TXT", g_text, CFG_TEXT_MAX);
-        if (n > 0) {
-            cfg_parse(&g_cfg, g_text, n);
-            source = "LOOKS.TXT";
-        } else {
-            source = "none (stock)";
-        }
-    }
-    g_cfg_valid = 1;
     {
-        const struct look *l = active_look();
-        int now = l && !look_is_identity(l);
+        const struct config *cur = g_live;
+        struct config *c = (cur == &g_cfg_buf[0]) ? &g_cfg_buf[1] : &g_cfg_buf[0];
+        const struct look *l;
+        int now;
+
+        cfg_default(c);
+        if (file_exists("SD:\\NOFX.TXT")) {
+            source = "NOFX.TXT (all effects off)";
+        } else {
+            n = file_read("SD:\\LOOKS.TXT", g_text, CFG_TEXT_MAX);
+            if (n > 0) {
+                cfg_parse(c, g_text, n);
+                source = "LOOKS.TXT";
+            } else {
+                source = "none (stock)";
+            }
+        }
+        __asm__ volatile("dmb" ::: "memory");   /* config complete before publish */
+        g_live = c;
+
+        l = cfg_active(c);
+        now = l && !look_is_identity(l);
         if (now || g_nonstock)                /* leave the stock path alone otherwise */
             reapply();
         g_nonstock = now;
-    }
 
-    fw_printf("[OpenPlay] %s look=%s\r\n", source,
-              cfg_active(&g_cfg) ? cfg_active(&g_cfg)->name : "stock");
-    if (g_cfg.log)
-        write_log(source);
+        fw_printf("[OpenPlay] %s look=%s\r\n", source, l ? l->name : "stock");
+        if (c->log)
+            write_log(c, source);
+    }
 }

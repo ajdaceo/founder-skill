@@ -14,7 +14,7 @@ loaded at `0x20008000`. Each one was found with the tools in `tools/`:
 
 | Item | Finding |
 |---|---|
-| SoC | MStar MSC316D-class ("Infinity"), single Cortex-A7, NEON/VFP |
+| SoC | SigmaStar/MStar **Mercury5** (SSC833x car-DV family; `MV5_CarDV_SDK`, `Mercury5`, IPL `Chip: M5U`), single Cortex-A7, NEON/VFP |
 | OS | MStar RTK RTOS. No Linux, no shell beyond a debug `UART>` console |
 | Software base | AIT car-DV SDK (`AHC_*`, `MMPS_*`, `MMPF_*`), built by an ODM |
 | Video in | TI TVP5150 → BT.656 → SoC. Captures 720×288 / 720×240 **fields** |
@@ -52,9 +52,9 @@ The stock firmware uses two of these for its BRIGHTNESS / CONTRAST / SATURATION 
 | `0x20022D08` | parameter getter. Case 6 = main-stream bitrate from the table built by `0x201F1DE4`, capped at **8 Mbps** (`0x20022F40–5C`) unless menu byte `+0xD` is set |
 
 **Open question (needs hardware):** whether the VIP output feeds the
-encoder, so that looks are *recorded*, or only the display. The block diagram and the
-fact that stock BRIGHTNESS/CONTRAST are user-facing recording settings
-suggest it feeds the encoder, but this is **not proven**. It is test H3 in `TESTING.md`.
+encoder, so that looks are *recorded*, or only the display. This is **not proven**.
+It can be answered with stock firmware alone (§6): the stock contrast and saturation
+setters drive the same two VIP blocks OpenPlay changes.
 
 No per-frame CPU hook (a point where every frame passes through CPU-visible memory
 before encoding) has been found yet. CPU-rendered effects depend on one.
@@ -74,7 +74,7 @@ before encoding) has been found yet. CPU-rendered effects depend on one.
 | Bloom/glow, motion trails, prism, digital distortion | Spatial or temporal per-pixel processing | Needs the CPU frame hook plus NEON code. Single A7 at D1/25-30 fps is a tight but plausible budget for simple effects. **Not started** |
 | Custom overlays / startup animation | OSD layer (`0x20371300` element table) and JPEG resources in `SF:0` | Startup/UI images can be replaced in the FAT resources. Live overlays need OSD RE. Not started |
 | Improved audio controls | Settings have `MicSensitivity`; audio path not yet traced | Not investigated |
-| On-device look switching (buttons) | UI event table (`0x200760FC` registers handlers) | Button → event mapping is unknown. Needs a hardware key-logging session (v0.2) |
+| On-device look switching (buttons) | UI event table (`0x200760FC` registers handlers) | Options and effort in §8. Button → event mapping is unknown |
 | Custom menus | Menu tables in the app plus `MenuSetting*.bin` | Possible, large effort |
 
 ## 4. Comparison with INVIZ REPLAY (public information only)
@@ -101,9 +101,10 @@ UART access for anything marked ★.
 
 | Item | Estimate | Main risk |
 |---|---|---|
-| Hardware validation of v0.1 (tests H1–H8) | 1–2 h of the user's time | VIP may not affect recordings (then looks are display-only) |
+| Hardware validation (START-HERE stages A–D) | About 2 h of the user's time, plus a ~A$25 programmer | VIP may not affect recordings (then looks are display-only) |
 | Bitrate tuning to a safe maximum | 1–2 h of recording tests | Encoder or SD write stalls above some rate |
 | v0.2: selective colour and sharpness (IHC/ICC/Peaking) | 2–4 days | Struct semantics, which need hardware iteration |
+| Look cycling on power-on / card insert (§8 option A) | about half a day | None significant |
 | v0.2: button look cycling with an on-screen name | 2–3 days ★ | Key/event mapping, OSD drawing |
 | v0.3: CPU frame hook plus thermal/night-vision LUT | 1–3 weeks ★ | No CPU-accessible frame path may exist before the encoder |
 | v0.3+: bloom, trails, prism | +1–2 weeks each after the hook ★ | CPU budget at D1 fps |
@@ -114,3 +115,89 @@ cycling) is a proportionate next step and gives a feature set clearly distinct
 from REPLAY's. The CPU-effects track (v0.3) is a large, uncertain investment for a
 device whose commercial alternative costs about $30. Pursue it only if those specific
 effects matter to you.
+
+## 6. Stock-only test: does the picture block affect recordings?
+
+The stock firmware reads `SD:\usercfg.txt` when a card is mounted
+(`ParseMenuSet`, `0x2005B9FC`). Each line is `key=value`. The keys are the setting
+names in the "aitm" settings table at `0x2036BE2C`; each record holds name, default,
+flags, min, max and handlers. Values outside the range fall back to the default
+(`0x2005AC64`). A line `rename` makes the firmware rename the file to `DONE.TXT`
+afterwards (`delete` deletes it). The values are saved to the settings file
+`SF:2/3:\useset.txt` and take effect at the **next** boot. At that boot,
+`0x20067E14` (called from `0x20066DC8`) calls the contrast, brightness and
+saturation setters (`0x201A57DC`, `0x201A5890`, `0x201A595C`) with the stored
+values. A stored 0 is treated as 50.
+
+| Key | Range | Default |
+|---|---|---|
+| `PQContrast` | 0–100 | 50 |
+| `PQBrightness` | 0–100 | 50 |
+| `PQSaturation` | 0–99 | 50 |
+
+So this file, with no firmware change, drives the **same DLC curve and chroma
+gains** that OpenPlay modifies:
+
+```
+PQSaturation=1
+PQContrast=100
+rename
+```
+
+Boot twice (the first boot reads and saves it, the second applies it), record, and
+compare the recording with the screen. Restore with the values 50/50/50. The helper
+automates both (menu [2]/[3] and [4]).
+
+Limits of the test:
+* It was traced in **v2** (0002.0032.0001). Whether v1 0001.0032.0055 has the same
+  parser is unknown. `DONE.TXT` appearing shows that the file was read. If v1 ignores
+  it, the test is repeated after stock v2 is installed.
+* The on-screen BRIGHTNESS/CONTRAST menu items (OSD elements `0x203713A8`/`0x203713B8`)
+  have **no call path to the VIP setters** that could be found. Using the menu might
+  therefore not test the same thing. That is why the test uses `usercfg.txt`.
+* The table also lists `BitRate` (1–15 Mbit), `Effect`, `Color`, and
+  `Contrast`/`Saturation`/`Sharpness`/`Gamma` (−100..100). Their consumers are not traced,
+  so they are not used.
+
+## 7. Is official v2 safe on an original white v1 unit?
+
+**Verdict: very likely compatible, not proven.** Stage B of `START-HERE` (a proven
+programmer read) covers the remaining risk.
+
+Evidence for:
+* ImmersionRC's PowerPlay Quick Start Guide (Rev 0.99, October 2019) covers the white
+  unit. It says the stock firmware lacks USB-C download, and that "the 'v2' firmware
+  image may be downloaded from our website". So v2 was offered to owners of white units.
+* INVIZ's REPLAY instructions identify white units by firmware `0002.0032.0001`, i.e. v2.
+  That implies v2 is common on white units in the field. Both v1 0001.0032.0055 and v2
+  share the `0032` middle field.
+* The v2 ZIP contains no `mcu.bin`, so the separate power/button microcontroller is not
+  touched. The updater checks only the container, not the hardware revision.
+* Your unit's power/button MCU reports `POWERPLAY A 19.07.08 01`. v2 carries no MCU
+  update, so that part stays as it is.
+
+Evidence against, or missing:
+* ImmersionRC's download page labels v2 **"BETA … unofficial … use with caution"**.
+* No changelog, hardware prerequisites or public copy of v1 was found. No public
+  report of v2 bricking a white unit was found, but absence of reports is weak evidence.
+* v1 itself has never been examined (no copy exists outside your unit), so a v1-to-v2
+  difference in the boot loader cannot be ruled out from the files.
+* The updater rewrites the **whole** NOR, including the IPL. A board-level difference
+  (for example DRAM timing in the IPL) would therefore stop it booting, and the SD
+  updater could not then fix it. Only the programmer could.
+
+## 8. Switching looks with the existing controls
+
+The firmware's UI is a table of event handlers (`0x200760FC` registers them). Record
+mode registers events 2, 3, 4, 5, 9, 0x0D and others. The rocker almost certainly
+changes band/channel. Which physical button raises which event is unknown without
+hardware logging.
+
+| Option | How it works | Effort | Risk / limits |
+|---|---|---|---|
+| **A. Cycle on power-on or card insert** | `LOOKS.TXT` gets `cycle = yes`. Each mount moves to the next look and writes the name to `OPENPLAY.LOG`. No UI changes | About half a day | No on-screen name. Power-cycling to change looks |
+| B. Reuse an existing setting | Drive the look from a stock menu value the user can already change (for example the `Effect` or `Color` setting, if the menu exposes it) | 2–4 days, needs hardware checks | Depends on finding an unused, visible menu item |
+| C. Button gesture | Hook the key-event handler and map a long-press or combination to "next look" | 2–3 days after a key map, which needs a UART log or a logging build | Must not interfere with band/channel or record |
+
+**Recommendation:** A first, because it needs no reverse engineering. B or C only if
+looks are confirmed in recordings and switching in flight matters.

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenPlay Looks Editor</title>
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --panel2:#252931; --text:#e6e8ec; --muted:#9aa1ad; --accent:#4da3ff;
+          --warn:#f0b429; --bad:#ef5b5b; --ok:#3ecf8e; --line:#323743; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:10px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0 12px 0 0; font-weight:600; }
+  button, select, input[type=number], input[type=text] { font:inherit; color:var(--text); background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:6px 10px; }
+  button { cursor:pointer; } button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); color:#06121f; border-color:var(--accent); font-weight:600; }
+  main { display:grid; grid-template-columns: 230px minmax(320px,1fr) 360px; gap:12px; padding:12px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:4px 0 10px; }
+  .looks { list-style:none; margin:0 0 10px; padding:0; }
+  .looks li { display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:6px; cursor:pointer; }
+  .looks li.sel { background:var(--panel2); outline:1px solid var(--accent); }
+  .looks li .badge { margin-left:auto; font-size:11px; color:var(--ok); }
+  .row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .ctl { display:grid; grid-template-columns: 105px 1fr 64px; align-items:center; gap:8px; margin:6px 0; }
+  .ctl label { color:var(--muted); font-size:13px; }
+  .ctl input[type=range] { width:100%; accent-color:var(--accent); }
+  .ctl input[type=number] { width:64px; padding:4px 6px; }
+  h2 .note { text-transform:none; letter-spacing:0; font-weight:400; margin-left:6px; }
+  .ctl.stack { grid-template-columns: 1fr 70px; }
+  .ctl.stack label { grid-column: 1 / -1; }
+  .exp { color:var(--warn); font-size:11px; margin-left:4px; }
+  .group { border-top:1px solid var(--line); margin-top:10px; padding-top:8px; }
+  #previewWrap { position:relative; user-select:none; }
+  canvas#preview { width:100%; height:auto; display:block; border-radius:8px; background:#000; cursor:ew-resize; }
+  .split-label { position:absolute; top:8px; font-size:12px; background:#000a; padding:2px 6px; border-radius:4px; }
+  #curve { width:100%; height:auto; background:#0e1014; border-radius:8px; cursor:crosshair; display:block; }
+  textarea { width:100%; height:200px; font:12px/1.4 Consolas, monospace; background:#0e1014; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .note { color:var(--muted); font-size:12px; }
+  .warnbox { color:var(--warn); font-size:12px; white-space:pre-wrap; }
+  .hidden { display:none; }
+  #drop { position:fixed; inset:0; background:#4da3ff33; border:3px dashed var(--accent); display:none; align-items:center; justify-content:center; font-size:22px; z-index:9; }
+</style>
+</head>
+<body>
+<header>
+  <h1>OpenPlay Looks Editor</h1>
+  <button id="btnOpen" title="Open an existing LOOKS.TXT">Open LOOKS.TXT…</button>
+  <button id="btnSave" class="primary" title="Save LOOKS.TXT (save it to the root of the SD card)">Save LOOKS.TXT…</button>
+  <button id="btnImage" title="Load a still from your own footage for the preview">Preview image…</button>
+  <button id="btnExamples" title="Replace everything with the 12 example looks">Load examples</button>
+  <span class="note" id="status"></span>
+  <input type="file" id="fileTxt" accept=".txt,text/plain" class="hidden">
+  <input type="file" id="fileImg" accept="image/*" class="hidden">
+</header>
+<main>
+  <section>
+    <h2>Looks</h2>
+    <ul class="looks" id="lookList"></ul>
+    <div class="row">
+      <button id="btnAdd">New</button><button id="btnDup">Duplicate</button><button id="btnDel">Delete</button>
+    </div>
+    <div class="row"><button id="btnUp">Move up</button><button id="btnDown">Move down</button></div>
+    <div class="group">
+      <h2>Active on the card</h2>
+      <select id="activeSel" style="width:100%"></select>
+      <p class="note">The look applied when the card is inserted. "None" keeps the stock picture.</p>
+    </div>
+    <div class="group">
+      <h2>Recording</h2>
+      <div class="ctl stack"><label>Bitrate scale % (100 = stock)</label><input type="range" id="sys_pct" min="50" max="300"><input type="number" id="sys_pct_n" min="50" max="300"></div>
+      <div class="ctl stack"><label>Max kbit/s (0 = stock 8000)</label><input type="range" id="sys_max" min="0" max="24000" step="1000"><input type="number" id="sys_max_n" min="0" max="24000" step="1000"></div>
+      <label class="note"><input type="checkbox" id="sys_log"> Write OPENPLAY.LOG</label>
+      <p class="warnbox" id="sysWarn"></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Preview <span class="note" id="previewNote">built-in test scene: drag across the picture to compare before and after</span></h2>
+    <div id="previewWrap">
+      <canvas id="preview" width="960" height="540"></canvas>
+      <span class="split-label" style="left:8px">Original</span>
+      <span class="split-label" style="right:8px">Look</span>
+    </div>
+    <p class="note">The preview simulates what the PowerPlay's picture hardware does: the tone curve on brightness, plus colour intensity. It is a close approximation, not a capture from the device.</p>
+    <div class="group">
+      <h2>LOOKS.TXT</h2>
+      <textarea id="out" readonly></textarea>
+      <div class="row"><button id="btnCopy">Copy text</button></div>
+      <div class="warnbox" id="warn"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Edit look</h2>
+    <div class="ctl"><label>Name</label><input type="text" id="name" maxlength="15" style="grid-column: span 2"></div>
+    <div id="controls"></div>
+    <div class="group">
+      <h2>Tone curve <span class="note">click to add a point · drag to move · double-click to remove</span></h2>
+      <canvas id="curve" width="340" height="340"></canvas>
+      <div class="row" style="margin-top:6px"><button id="btnClearCurve">Clear points</button><span class="note" id="curveInfo"></span></div>
+    </div>
+  </section>
+</main>
+<div id="drop">Drop a LOOKS.TXT or an image</div>
+
+<script>
+/*__LOOKS_CORE__*/
+</script>
+<script>
+"use strict";
+const L = OpenPlayLooks;
+const EXAMPLES = /*__EXAMPLES__*/"";
+const GROUPS = [
+  ["Tone", [["exposure","Exposure (1/100 EV)"],["black","Black point"],["white","White point"],["gamma","Gamma ×100"],
+            ["contrast","Contrast"],["out_black","Fade (lift blacks)"],["out_white","Ceiling (whites)"]]],
+  ["Colour", [["saturation","Saturation %"],["chroma_a","Chroma A %", true],["chroma_b","Chroma B %", true]]],
+  ["Creative", [["posterize","Posterise bands"],["solarize","Solarise threshold", true],["invert","Negative", true]]],
+];
+let cfg, sel = 0, srcImage = null, split = 0.5;
+
+const $ = (id) => document.getElementById(id);
+function status(msg) { $("status").textContent = msg; }
+function store() { try { localStorage.setItem("openplay-looks", L.serialize(cfg)); } catch (e) {} }
+
+function load(text, source) {
+  const c = L.parse(text);
+  if (!c.looks.length) c.looks.push(L.newLook("natural"));
+  const ai = L.activeIndex(c);
+  c.active = ai >= 0 ? c.looks[ai].name : "none";
+  cfg = c; sel = Math.max(0, ai);
+  renderAll();
+  status(source ? `Loaded ${source}` + (c.warnings.length ? ` (${c.warnings.length} lines ignored)` : "") : "");
+  $("warn").textContent = c.warnings.join("\n");
+}
+
+function uniqueName(base) {
+  base = base.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 12) || "look";
+  let n = base, i = 2;
+  while (cfg.looks.some((l) => l.name === n)) n = (base + i++).slice(0, 15);
+  return n;
+}
+
+// ---------- controls
+function buildControls() {
+  const host = $("controls"); host.innerHTML = "";
+  for (const [title, items] of GROUPS) {
+    const g = document.createElement("div"); g.className = "group";
+    g.innerHTML = `<h2>${title}</h2>`;
+    for (const [key, label, exp] of items) {
+      const [lo, hi] = L.RANGES[key];
+      const d = document.createElement("div"); d.className = "ctl";
+      d.innerHTML = `<label>${label}${exp ? '<span class="exp" title="May not work on the hardware; see LOOKS.md">exp.</span>' : ""}</label>
+        <input type="range" min="${lo}" max="${hi}" id="r_${key}"><input type="number" min="${lo}" max="${hi}" id="n_${key}">`;
+      g.appendChild(d);
+      const set = (v) => { const l = cfg.looks[sel]; v = Math.round(+v);
+        if (!Number.isFinite(v)) return; l[key] = Math.min(hi, Math.max(lo, v));
+        if (key === "white" && l.white <= l.black) l.white = Math.min(255, l.black + 1);
+        if (key === "black" && l.white <= l.black) l.black = Math.max(0, l.white - 1);
+        renderLook(); };
+      d.querySelector("input[type=range]").addEventListener("input", (e) => set(e.target.value));
+      d.querySelector("input[type=number]").addEventListener("change", (e) => set(e.target.value));
+      d.querySelector("label").addEventListener("dblclick", () => set(L.DEFAULTS[key]));
+    }
+    host.appendChild(g);
+  }
+}
+
+function renderList() {
+  const ul = $("lookList"); ul.innerHTML = "";
+  cfg.looks.forEach((l, i) => {
+    const li = document.createElement("li");
+    li.className = i === sel ? "sel" : "";
+    li.innerHTML = `<span>${i + 1}. ${l.name}</span>` + (cfg.active === l.name ? '<span class="badge">ACTIVE</span>' : "");
+    li.onclick = () => { sel = i; renderAll(); };
+    ul.appendChild(li);
+  });
+  const s = $("activeSel"); s.innerHTML = '<option value="none">None (stock picture)</option>' +
+    cfg.looks.map((l) => `<option value="${l.name}">${l.name}</option>`).join("");
+  s.value = cfg.looks.some((l) => l.name === cfg.active) ? cfg.active : "none";
+  $("btnAdd").disabled = $("btnDup").disabled = cfg.looks.length >= L.LOOK_MAX;
+}
+
+function renderSystem() {
+  $("sys_pct").value = $("sys_pct_n").value = cfg.bitrate_pct;
+  $("sys_max").value = $("sys_max_n").value = cfg.bitrate_max_kbps;
+  $("sys_log").checked = !!cfg.log;
+  const w = [];
+  if (cfg.bitrate_pct !== 100 || cfg.bitrate_max_kbps !== 0)
+    w.push("Untested on hardware: raise in steps (12000, 16000, 20000) and check recordings for stutter. Use a fast U3/V30 card.");
+  if (cfg.bitrate_pct > 100 && cfg.bitrate_max_kbps === 0)
+    w.push("Note: with Max = 0 the stock 8000 kbit/s ceiling still applies.");
+  $("sysWarn").textContent = w.join("\n");
+}
+
+function renderLook() {
+  const l = cfg.looks[sel];
+  $("name").value = l.name;
+  for (const k of L.KEYS) { if ($("r_" + k)) { $("r_" + k).value = l[k]; $("n_" + k).value = l[k]; } }
+  drawCurve(); drawPreview();
+  $("out").value = L.serialize(cfg);
+  renderList(); store();
+}
+function renderAll() { renderSystem(); renderLook(); }
+
+// ---------- curve editor
+const CV = { pad: 14, drag: -1 };
+function cvXY(e) { const c = $("curve"), r = c.getBoundingClientRect();
+  const x = (e.clientX - r.left) * c.width / r.width, y = (e.clientY - r.top) * c.height / r.height;
+  const s = c.width - 2 * CV.pad;
+  return [Math.round(Math.min(255, Math.max(0, (x - CV.pad) / s * 255))), Math.round(Math.min(255, Math.max(0, (1 - (y - CV.pad) / s) * 255)))]; }
+function toPx(v) { const s = $("curve").width - 2 * CV.pad; return CV.pad + v / 255 * s; }
+function drawCurve() {
+  const c = $("curve"), g = c.getContext("2d"), l = cfg.looks[sel], s = c.width - 2 * CV.pad;
+  g.clearRect(0, 0, c.width, c.height);
+  g.strokeStyle = "#2a2f3a"; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const p = CV.pad + i * s / 4;
+    g.beginPath(); g.moveTo(p, CV.pad); g.lineTo(p, CV.pad + s); g.stroke();
+    g.beginPath(); g.moveTo(CV.pad, p); g.lineTo(CV.pad + s, p); g.stroke(); }
+  g.strokeStyle = "#555c6b"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(CV.pad, CV.pad + s); g.lineTo(CV.pad + s, CV.pad); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = "#4da3ff"; g.lineWidth = 2; g.beginPath();
+  for (let v = 0; v <= 1023; v += 4) { const y = L.evalLook(l, v);
+    const px = CV.pad + v / 1023 * s, py = CV.pad + s - y / 1023 * s; v ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.stroke();
+  for (const [x, y] of l.curve) { g.fillStyle = "#fff"; g.beginPath(); g.arc(toPx(x), CV.pad + s - y / 255 * s, 5, 0, 7); g.fill(); }
+  $("curveInfo").textContent = `${l.curve.length}/${L.CURVE_MAX} points` + (L.lumaIdentity(l) ? " · no tone change" : "");
+}
+function nearest(e) { const l = cfg.looks[sel], [x, y] = cvXY(e);
+  let best = -1, bd = 1e9; l.curve.forEach(([cx, cy], i) => { const d = Math.hypot(cx - x, cy - y); if (d < bd) { bd = d; best = i; } });
+  return bd < 12 ? best : -1; }
+function setPoint(i, x, y) { const l = cfg.looks[sel], pts = l.curve.slice();
+  const lo = i > 0 ? pts[i - 1][0] + 1 : 0, hi = i < pts.length - 1 ? pts[i + 1][0] - 1 : 255;
+  pts[i] = [Math.min(hi, Math.max(lo, x)), y]; l.curve = pts; }
+
+// ---------- preview
+function testScene() {
+  const c = document.createElement("canvas"); c.width = 960; c.height = 540; const g = c.getContext("2d");
+  let gr = g.createLinearGradient(0, 0, 0, 300); gr.addColorStop(0, "#2a5fa8"); gr.addColorStop(1, "#bcd6ee");
+  g.fillStyle = gr; g.fillRect(0, 0, 960, 300);
+  g.fillStyle = "#f6d98a"; g.beginPath(); g.arc(780, 80, 40, 0, 7); g.fill();
+  gr = g.createLinearGradient(0, 260, 0, 540); gr.addColorStop(0, "#5f7d3a"); gr.addColorStop(1, "#24361a");
+  g.fillStyle = gr; g.beginPath(); g.moveTo(0, 300); g.bezierCurveTo(250, 230, 520, 330, 960, 260); g.lineTo(960, 540); g.lineTo(0, 540); g.fill();
+  g.fillStyle = "#3d2b1f"; g.fillRect(140, 250, 22, 110); g.fillStyle = "#2f5a2a"; g.beginPath(); g.arc(151, 240, 48, 0, 7); g.fill();
+  g.fillStyle = "#b8b2a6"; g.fillRect(560, 220, 150, 120); g.fillStyle = "#8c2f2a"; g.beginPath(); g.moveTo(545, 222); g.lineTo(635, 165); g.lineTo(725, 222); g.fill();
+  const bars = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"];
+  bars.forEach((b, i) => { g.fillStyle = b; g.fillRect(20 + i * 60, 420, 60, 50); });
+  for (let i = 0; i < 16; i++) { const v = Math.round(i * 255 / 15); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(20 + i * 57.5, 480, 58, 40); }
+  g.fillStyle = "#e0ac8a"; g.beginPath(); g.arc(860, 400, 45, 0, 7); g.fill();
+  return c;
+}
+function setImage(img) {
+  const c = document.createElement("canvas"), w = Math.min(960, img.width), h = Math.round(img.height * w / img.width);
+  c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
+  srcImage = c.getContext("2d").getImageData(0, 0, w, h);
+  $("preview").width = w; $("preview").height = h; drawPreview();
+}
+function drawPreview() {
+  if (!srcImage) return;
+  const l = cfg.looks[sel], lut = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) lut[v] = Math.round(L.evalLook(l, Math.round(v * 1023 / 255)) * 255 / 1023);
+  const [ga, gb] = L.chromaGains(l), s = srcImage.data, out = new ImageData(srcImage.width, srcImage.height), d = out.data;
+  const cut = Math.round(split * srcImage.width) * 4, rowLen = srcImage.width * 4;
+  for (let i = 0; i < s.length; i += 4) {
+    if (i % rowLen < cut) { d[i] = s[i]; d[i + 1] = s[i + 1]; d[i + 2] = s[i + 2]; d[i + 3] = 255; continue; }
+    const r = s[i], g = s[i + 1], b = s[i + 2];
+    const y = 0.299 * r + 0.587 * g + 0.114 * b, cb = (b - y) * 0.564 * ga, cr = (r - y) * 0.713 * gb;
+    const Y = lut[Math.round(y)];
+    d[i] = Y + 1.403 * cr; d[i + 1] = Y - 0.344 * cb - 0.714 * cr; d[i + 2] = Y + 1.773 * cb; d[i + 3] = 255;
+  }
+  const ctx = $("preview").getContext("2d"); ctx.putImageData(out, 0, 0);
+  ctx.fillStyle = "#fff"; ctx.fillRect(Math.round(split * srcImage.width), 0, 1, srcImage.height);
+}
+
+// ---------- files
+async function saveTxt() {
+  const text = L.serialize(cfg);
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await showSaveFilePicker({ suggestedName: "LOOKS.TXT", types: [{ description: "OpenPlay looks", accept: { "text/plain": [".txt"] } }] });
+      const w = await h.createWritable(); await w.write(text); await w.close(); status("Saved. Put LOOKS.TXT in the root of the SD card."); return;
+    } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  a.download = "LOOKS.TXT"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  status("Downloaded LOOKS.TXT: copy it to the root of the SD card.");
+}
+function openFile(f) {
+  if (!f) return;
+  if (f.type.startsWith("image/")) { const img = new Image(); img.onload = () => { setImage(img); $("previewNote").textContent = f.name; }; img.src = URL.createObjectURL(f); return; }
+  f.text().then((t) => load(t, f.name));
+}
+
+// ---------- wiring
+function init() {
+  buildControls();
+  let saved = null; try { saved = localStorage.getItem("openplay-looks"); } catch (e) {}
+  load(saved || EXAMPLES, saved ? "" : "");
+  const img = testScene(); setImage(img);
+  $("btnOpen").onclick = () => $("fileTxt").click();
+  $("btnImage").onclick = () => $("fileImg").click();
+  $("fileTxt").onchange = (e) => openFile(e.target.files[0]);
+  $("fileImg").onchange = (e) => openFile(e.target.files[0]);
+  $("btnSave").onclick = saveTxt;
+  $("btnExamples").onclick = () => { if (confirm("Replace all looks with the 12 examples?")) load(EXAMPLES, "examples"); };
+  $("btnCopy").onclick = () => { $("out").select(); navigator.clipboard && navigator.clipboard.writeText($("out").value); status("Copied."); };
+  $("btnAdd").onclick = () => { cfg.looks.splice(sel + 1, 0, L.newLook(uniqueName("look"))); sel++; renderAll(); };
+  $("btnDup").onclick = () => { const c = JSON.parse(JSON.stringify(cfg.looks[sel])); c.name = uniqueName(c.name); cfg.looks.splice(sel + 1, 0, c); sel++; renderAll(); };
+  $("btnDel").onclick = () => { if (cfg.looks.length < 2) return; const [d] = cfg.looks.splice(sel, 1);
+    if (cfg.active === d.name) cfg.active = "none"; sel = Math.max(0, sel - 1); renderAll(); };
+  $("btnUp").onclick = () => { if (sel > 0) { [cfg.looks[sel - 1], cfg.looks[sel]] = [cfg.looks[sel], cfg.looks[sel - 1]]; sel--; renderAll(); } };
+  $("btnDown").onclick = () => { if (sel < cfg.looks.length - 1) { [cfg.looks[sel + 1], cfg.looks[sel]] = [cfg.looks[sel], cfg.looks[sel + 1]]; sel++; renderAll(); } };
+  $("activeSel").onchange = (e) => { cfg.active = e.target.value; renderLook(); };
+  $("name").onchange = (e) => { const l = cfg.looks[sel], old = l.name; const n = e.target.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 15);
+    if (!n || cfg.looks.some((x, i) => i !== sel && x.name === n)) { e.target.value = old; status("Names must be unique, 1–15 letters/digits."); return; }
+    l.name = n; if (cfg.active === old) cfg.active = n; renderLook(); };
+  const sys = (k, v, lo, hi) => { v = Math.round(+v); if (!Number.isFinite(v)) return; cfg[k] = Math.min(hi, Math.max(lo, v)); renderAll(); };
+  $("sys_pct").oninput = (e) => sys("bitrate_pct", e.target.value, 50, 300); $("sys_pct_n").onchange = (e) => sys("bitrate_pct", e.target.value, 50, 300);
+  $("sys_max").oninput = (e) => sys("bitrate_max_kbps", e.target.value, 0, 24000);
+  $("sys_max_n").onchange = (e) => { let v = +e.target.value; if (v > 0 && v < 1000) v = 1000; sys("bitrate_max_kbps", v, 0, 24000); };
+  $("sys_log").onchange = (e) => { cfg.log = e.target.checked ? 1 : 0; renderLook(); };
+  $("btnClearCurve").onclick = () => { cfg.looks[sel].curve = []; renderLook(); };
+  const cv = $("curve");
+  cv.addEventListener("pointerdown", (e) => { const i = nearest(e), l = cfg.looks[sel];
+    if (i >= 0) CV.drag = i;
+    else if (l.curve.length < L.CURVE_MAX) { const [x, y] = cvXY(e); if (!l.curve.some((p) => p[0] === x)) {
+      l.curve = [...l.curve, [x, y]].sort((a, b) => a[0] - b[0]); CV.drag = l.curve.findIndex((p) => p[0] === x); } }
+    cv.setPointerCapture(e.pointerId); renderLook(); });
+  cv.addEventListener("pointermove", (e) => { if (CV.drag < 0) return; const [x, y] = cvXY(e); setPoint(CV.drag, x, y); renderLook(); });
+  cv.addEventListener("pointerup", () => { CV.drag = -1; });
+  cv.addEventListener("dblclick", (e) => { const i = nearest(e); if (i >= 0) { cfg.looks[sel].curve.splice(i, 1); renderLook(); } });
+  const pv = $("preview");
+  const sp = (e) => { const r = pv.getBoundingClientRect(); split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); drawPreview(); };
+  pv.addEventListener("pointerdown", (e) => { pv.setPointerCapture(e.pointerId); sp(e); });
+  pv.addEventListener("pointermove", (e) => { if (e.buttons) sp(e); });
+  window.addEventListener("dragover", (e) => { e.preventDefault(); $("drop").style.display = "flex"; });
+  window.addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("drop").style.display = "none"; });
+  window.addEventListener("drop", (e) => { e.preventDefault(); $("drop").style.display = "none"; openFile(e.dataTransfer.files[0]); });
+}
+init();
+</script>
+</body>
+</html>
