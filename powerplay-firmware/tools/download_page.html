@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PowerPlay colour test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, exact, reassuring; a bench test sheet for one person.
+   IDEA: an engineering datasheet for a test procedure.
+   PICTURE: the four rounds as a large numbered strip, card ↔ device, with the download beside it.
+   COLOUR and TYPE: cobalt title strip, white, pale cobalt zones; Space Grotesk 600 + Inter.
+   LAYOUT: strip header, download panel, rounds strip, then reference tables. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111317,#e8ebf5);--mut:light-dark(#4a5060,#a3aac0);
+--co:#1240e0;--zone:light-dark(#eef2ff,#141a33);--line:light-dark(#d5dcf3,#263058);--ok:light-dark(#11703a,#62d08f);--warn:light-dark(#8a4b00,#f0b45c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1120px;margin:0 auto}
+.top{background:var(--co);color:#fff}
+.top h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 .3em;text-wrap:balance}
+.top p{margin:0;max-width:44em;color:#dfe6ff;font-size:17px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px;align-items:stretch}
+.dl{background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.dl h2{font-size:22px;margin:0}
+button{font:600 16px Inter,sans-serif;min-height:44px;border-radius:8px;cursor:pointer}
+#save{background:var(--co);color:#fff;border:0;padding:14px 20px;font-size:17px}
+#save:focus-visible,.cp:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+#save[disabled]{opacity:.55;cursor:default}
+.st{min-height:1.5em;font-size:15px;color:var(--mut)}.st.ok{color:var(--ok)}.st.bad{color:var(--warn)}
+.small{font-size:14px;color:var(--mut);margin:0}
+.rounds{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rounds li{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.rounds .num{font-size:40px;line-height:1;color:var(--co)}
+:root[data-theme=dark] .num{color:#7d9bff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .num{color:#7d9bff}}
+.rounds b{font-size:17px}.rounds span{font-size:15px}.rounds em{font-style:normal;font-size:14px;color:var(--mut)}
+.where{font-size:13px;font-weight:600;color:var(--mut)}
+h2{font-size:26px;line-height:1.1;margin:0 0 14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+ol.steps{padding-left:1.3em;margin:0}ol.steps li{margin:.45em 0}
+code{font-family:Consolas,ui-monospace,monospace;background:var(--zone);padding:0 .3em;border-radius:4px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:600}
+.note{border-left:4px solid var(--warn);background:var(--zone);padding:12px 16px;border-radius:0 8px 8px 0;margin:0}
+.alt{background:var(--zone)}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;background:var(--bg)}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+pre{overflow-x:auto;font-size:13px;line-height:1.45;max-height:22em;background:var(--zone);padding:10px;border-radius:6px}
+.cp{background:transparent;color:var(--ink);border:1px solid var(--line);padding:6px 12px;min-height:36px;font-size:14px;margin-top:6px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.rounds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}.rounds{grid-template-columns:minmax(0,1fr)}
+table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>PowerPlay colour test</h1>
+<p>One question: does the PowerPlay's colour processing show up in your <b>recordings</b>? This kit contains no firmware and flashes nothing. It uses two features already in your v1 firmware: a backup to the card, and a settings file read from the card.</p>
+</div></header>
+
+<section class="band"><div class="wrap hero">
+<div class="dl">
+<h2>Save the kit to your PC</h2>
+<button id="save" type="button">Download the test kit (ZIP)</button>
+<div id="st" class="st" role="status">Checking this view can save files…</div>
+<p class="small">About 10 KB: five plain-text files you can open in Notepad. Unzip it, put the PowerPlay's microSD card in the PC, then double-click <code>OpenPlay-Test.cmd</code>.</p>
+</div>
+<ol class="rounds" aria-label="The four rounds">
+<li><span class="num">1</span><b>Backup</b><span class="where">On the PowerPlay</span><span>Switch on, wait 3 minutes, switch off. If it freezes, pop out the batteries.</span><em>Saves your original v1 firmware to the card.</em></li>
+<li><span class="num">2</span><b>Test</b><span class="where">On the PowerPlay</span><span>On, off, on. Aim the FPV camera at something colourful. Record 20 seconds with the rocker. Switch off.</span><em>Colour almost off, contrast at maximum.</em></li>
+<li><span class="num">3</span><b>Answers</b><span class="where">On the PC</span><span>Watch the recording (the script can open it) and answer 2 questions.</span><em>Grey and harsh, or normal?</em></li>
+<li><span class="num">4</span><b>Restore</b><span class="where">On the PowerPlay</span><span>On, off, on.</span><em>Colour and contrast back to 50, the factory values.</em></li>
+</ol>
+</div></section>
+
+<section class="band alt"><div class="wrap cols">
+<div>
+<h2>What you do</h2>
+<ol class="steps">
+<li>Unzip the kit somewhere on the PC, for example <code>Documents\PowerPlay-Test</code>.</li>
+<li>Put the microSD card in the PC and double-click <code>OpenPlay-Test.cmd</code>. If Windows says "Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>.</li>
+<li>Do what it says with the PowerPlay, put the card back in the PC, and double-click <code>OpenPlay-Test.cmd</code> again.</li>
+<li>Repeat until it says <b>TEST COMPLETE</b>: 4 rounds, about 15 minutes.</li>
+<li>Send me <code>My-Results\OpenPlay-Test-Results.txt</code>. Keep the whole <code>My-Results</code> folder: it holds your firmware backup.</li>
+</ol>
+</div>
+<div>
+<h2>What you need</h2>
+<ul>
+<li>The PowerPlay with charged batteries, and its microSD card.</li>
+<li>Your usual video source: goggles or receiver on the AV cable, FPV camera powered.</li>
+<li>A Windows PC with a card reader.</li>
+</ul>
+<p class="note"><b>If something odd happens:</b> pop out the batteries and start again. Nothing in this test writes firmware. <code>Restart-Test.cmd</code> starts the whole test over. If colour or contrast stays odd at the end, set CONTRAST and SATURATION back to the middle in the PowerPlay's menu.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>What the answers mean</h2>
+<table class="stack">
+<thead><tr><th>Recording</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Grey and harsh</td><td>Colour processing reaches the recordings, so custom looks are possible. Next: a safe way to install them.</td></tr>
+<tr><td>Normal, while the screen was grey</td><td>Processing affects only the screen. Looks would not be recorded, so nothing will be flashed.</td></tr>
+<tr><td>Normal, and the script says "NOT read"</td><td>Your v1 firmware doesn't support this test. Nothing changed. I'll suggest another way.</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>What's in the kit</h2>
+<p class="small">Every file, exactly as it goes into the ZIP. If saving doesn't work in this view, open this page on your PC in claude.ai, or copy each file into Notepad with the same name and folder.</p>
+<div id="files"></div>
+</div></section>
+
+<script type="application/json" id="kit">__FILES__</script>
+<script>
+{
+const kit = JSON.parse(document.getElementById('kit').textContent);
+const NAME = '__KITNAME__';
+const st = document.getElementById('st'), btn = document.getElementById('save');
+const bytes = kit.map(f => ({ n: f.n, d: Uint8Array.from(atob(f.b), c => c.charCodeAt(0)) }));
+
+const T = new Uint32Array(256);
+for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+const crc = d => { let c = 0xFFFFFFFF; for (const b of d) c = T[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+
+function zip(entries) {
+  const enc = new TextEncoder(), parts = [], cent = [];
+  let off = 0;
+  const TIME = 0, DATE = ((2026 - 1980) << 9) | (12 << 5) | 4;
+  for (const e of entries) {
+    const name = enc.encode(e.n), c = crc(e.d), sz = e.d.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 10, true); h.setUint16(10, TIME, true); h.setUint16(12, DATE, true);
+    h.setUint32(14, c, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(h.buffer), name, e.d);
+    const cd = new DataView(new ArrayBuffer(46));
+    cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 10, true); cd.setUint16(12, TIME, true); cd.setUint16(14, DATE, true);
+    cd.setUint32(16, c, true); cd.setUint32(20, sz, true); cd.setUint32(24, sz, true); cd.setUint16(28, name.length, true); cd.setUint32(42, off, true);
+    cent.push(new Uint8Array(cd.buffer), name);
+    off += 30 + name.length + sz;
+  }
+  const cdSize = cent.reduce((a, p) => a + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cent, new Uint8Array(end.buffer)]);
+}
+
+const box = document.getElementById('files');
+for (const f of bytes) {
+  const d = document.createElement('details');
+  const s = document.createElement('summary'); s.textContent = f.n + ' (' + f.d.length.toLocaleString('en-AU') + ' bytes)';
+  const pre = document.createElement('pre'); const txt = new TextDecoder().decode(f.d); pre.textContent = txt;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'cp'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(txt); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed: select the text instead'; } });
+  d.append(s, b, pre); box.append(d);
+}
+
+const say = (t, cls) => { st.textContent = t; st.className = 'st' + (cls ? ' ' + cls : ''); };
+btn.disabled = true;
+let dl = null;
+(async () => {
+  for (let i = 0; i < 30 && !window.claude; i++) await new Promise(r => setTimeout(r, 100));
+  try { dl = window.claude ? await window.claude.use('downloads') : null; } catch { dl = null; }
+  if (!dl) { say('Saving isn\'t available in this view. Open this page on your PC in claude.ai, or use the file list below.', 'bad'); return; }
+  btn.disabled = false; say('Ready.');
+})();
+btn.addEventListener('click', async () => {
+  if (!dl) return;
+  btn.disabled = true; say('Saving…');
+  try {
+    await dl.save({ filename: NAME, data: zip(bytes) });
+    say('Saved. Look in your Downloads folder.', 'ok');
+  } catch (e) {
+    const c = e && e.code;
+    if (c === 'declined') say('Cancelled. Press the button again when ready.');
+    else if (c === 'rate_limited') say('A save prompt is already open. Finish it, then try again.', 'bad');
+    else if (c === 'host_unavailable') say('This app can\'t save files. Open the page in a browser on your PC.', 'bad');
+    else say('Couldn\'t save here (' + (c || 'error') + '). Open the page on your PC in claude.ai, or use the file list below.', 'bad');
+  } finally { btn.disabled = false; }
+});
+}
+</script>
+</body>
+</html>
