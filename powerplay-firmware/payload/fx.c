@@ -1,15 +1,19 @@
 /*
  * OpenPlay payload: firmware glue.
  *
- * Four hooks are installed by tools/build.py. Each one replaces a single
+ * Three hooks are installed by tools/build.py. Each one replaces a single
  * instruction in the stock application:
  *
  *   0x201A51CC  bl  MDrvDecSclVipSetDlcConfig  ->  bl fx_dlc_filter
  *   0x201A5A00  b   VipSetColourMatrix         ->  b  fx_matrix_filter
  *   0x2006845C  bl  0x2006811C (SD-mount tail) ->  bl fx_sd_mounted
- *   0x20022F40  bitrate ceiling block (4 words)->  mov r0,r4; bl fx_bitrate; mov r4,r0; b 0x20023034
  *
- * Without SD:\LOOKS.TXT every hook passes the stock values through unchanged.
+ * Without SD:\LOOKS.TXT every hook passes the stock values through unchanged
+ * and nothing is written to the card.
+ *
+ * v0.1.0 also hooked the bitrate getter. The audit showed that the encoder
+ * set-up (0x20023054) reads the bitrate table directly, so that hook changed
+ * only the free-space estimates. It was removed.
  * tests/test_emu.py checks this by running the patched image in an emulator.
  */
 #include "fw_api.h"
@@ -32,7 +36,7 @@ const struct op_header op_header = { { 'O', 'P', 'L', 'Y' }, OP_VERSION, sizeof(
 
 /* Double-buffered configuration. fx_sd_mounted parses into the buffer that is
  * not live and then publishes it with a single aligned pointer store, so the
- * bitrate and picture hooks (which run in other RTOS tasks) never see a
+ * picture hooks (which may run in other RTOS tasks) never see a
  * half-written config. NULL = no card read yet: every hook behaves as stock. */
 static struct config g_cfg_buf[2];
 static const struct config *volatile g_live;
@@ -46,7 +50,7 @@ static int16_t g_mtx_work[9];                /* used only by fx_matrix_filter  *
 static int16_t g_mtx_re[9];                  /* used only by reapply()         */
 static int     g_have_dlc, g_have_mtx;
 static int     g_nonstock;                   /* a non-identity look is applied */
-static uint32_t g_mounts, g_dlc_calls, g_mtx_calls, g_br_calls, g_last_br_in, g_last_br_out;
+static uint32_t g_mounts, g_dlc_calls, g_mtx_calls;
 
 static char g_log[1024];
 static int  g_log_len;
@@ -160,22 +164,6 @@ void fx_matrix_filter(int16_t *m)
     fw_vip_set_matrix(g_mtx_work);
 }
 
-/* Replaces the stock 8 Mbps ceiling block in the bitrate getter (case 6). */
-uint32_t fx_bitrate(uint32_t table_bps)
-{
-    const unsigned char *menu = fw_menu_get();
-    const struct config *c = g_live;
-    uint32_t out;
-    if (!c)
-        out = (menu[0xD] == 0 && table_bps >= STOCK_BITRATE_CAP) ? STOCK_BITRATE_CAP : table_bps;
-    else
-        out = cfg_bitrate(c, table_bps, menu[0xD]);
-    g_br_calls++;
-    g_last_br_in = table_bps;
-    g_last_br_out = out;
-    return out;
-}
-
 /* Re-send the last stock picture settings through the (new) look. */
 static void reapply(void)
 {
@@ -202,13 +190,8 @@ static void write_log(const struct config *c, const char *source)
     log_s("\r\nactive=");                              log_s(l ? l->name : "stock");
     log_s("\r\nwarnings=");                            log_i(c->warnings);
     if (c->warnings) { log_s(" first_line=");       log_i(c->first_bad_line); }
-    log_s("\r\nbitrate_pct=");                         log_i(c->bitrate_pct);
-    log_s("\r\nbitrate_max_kbps=");                    log_i(c->bitrate_max_kbps);
     log_s("\r\ndlc_seen=");                            log_u(g_dlc_calls);
     log_s("\r\nmatrix_seen=");                         log_u(g_mtx_calls);
-    log_s("\r\nbitrate_queries=");                     log_u(g_br_calls);
-    log_s(" last_in=");                                log_u(g_last_br_in);
-    log_s(" last_out=");                               log_u(g_last_br_out);
     if (g_have_mtx) {
         log_s("\r\nstock_matrix=");  log_i(g_mtx_stock[0]); log_s(",");  log_i(g_mtx_stock[8]);
     }
@@ -221,7 +204,7 @@ static void write_log(const struct config *c, const char *source)
 void fx_sd_mounted(void)
 {
     const char *source;
-    int n;
+    int n, have_file;
 
     fw_sdmount_tail();                        /* stock behaviour first */
     g_mounts++;
@@ -236,6 +219,7 @@ void fx_sd_mounted(void)
         int now;
 
         cfg_default(c);
+        have_file = 0;
         if (file_exists("SD:\\NOFX.TXT")) {
             source = "NOFX.TXT (all effects off)";
         } else {
@@ -243,6 +227,7 @@ void fx_sd_mounted(void)
             if (n > 0) {
                 cfg_parse(c, g_text, n);
                 source = "LOOKS.TXT";
+                have_file = 1;
             } else {
                 source = "none (stock)";
             }
@@ -257,7 +242,10 @@ void fx_sd_mounted(void)
         g_nonstock = now;
 
         fw_printf("[OpenPlay] %s look=%s\r\n", source, l ? l->name : "stock");
-        if (c->log)
+        /* Write only when the user opted in with LOOKS.TXT, and only if the
+         * card is already reported mounted. Never wait here: a card that never
+         * mounts must not hang the UI task. */
+        if (have_file && c->log && (FW_SD_MOUNT_STATUS == 1 || FW_SD_MOUNT_STATUS == 2))
             write_log(c, source);
     }
 }

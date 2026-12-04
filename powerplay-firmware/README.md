@@ -1,8 +1,8 @@
 # OpenPlay: custom firmware for the white ImmersionRC PowerPlay
 
 Independent, open-source firmware modifications for the original (white)
-ImmersionRC PowerPlay DVR. It adds real-time colour grading ("looks") and a
-configurable recording bitrate, controlled from a text file on the SD card. No
+ImmersionRC PowerPlay DVR. It adds real-time colour grading ("looks"),
+controlled from a text file on the SD card. No
 phone or computer is needed while flying or recording.
 
 > **Status: v0.1.1, not yet tested on a real device.** Static analysis,
@@ -21,14 +21,13 @@ Not for the black PowerPlay SE / Gen2. They use a different platform.
   saturation and black-and-white. Solarise and negative are experimental.
   Looks run on the SoC's hardware picture-quality block, so they cost no CPU and
   add no latency. 12 example looks are in `sdcard/LOOKS.TXT`.
-* **Bitrate.** Lifts the stock 8 Mbps recording ceiling. The ceiling and a scale
-  factor are configurable, with a hard limit of 24 Mbps.
 * **Safe by construction.** Until a card has been read, all patched code passes
   stock values through unchanged (proven byte-identical in emulation). Firmware
   updates always take priority. `NOFX.TXT` turns everything off. Going back to stock
   is the normal vendor update.
-* **Diagnostics.** `OPENPLAY.LOG` on the card shows the version, the active look,
-  config warnings and the bitrate in use.
+* **Diagnostics.** With `LOOKS.TXT` present, `OPENPLAY.LOG` on the card shows the
+  version, the active look and any config warnings. Without `LOOKS.TXT`, OpenPlay
+  writes nothing to the card.
 
 ## What it does not do (yet)
 
@@ -76,9 +75,8 @@ From source:
 | `0x201A51CC` | `bl MDrvDecSclVipSetDlcConfig` | `bl fx_dlc_filter` |
 | `0x201A5A00` | `b 0x200E8F40` (chroma gains) | `b fx_matrix_filter` |
 | `0x2006845C` | `bl 0x2006811C` (end of SD-mount handler) | `bl fx_sd_mounted` (calls the original first) |
-| `0x20022F40–4C` | 8 Mbps ceiling check | `mov r0,r4; bl fx_bitrate; mov r4,r0; b 0x20023034` |
-| `0x20450D40–0x20454C8C` | unused, zero | payload |
-| NOR `0xC00C`, `0xC014` | APP blocks `0x44A`, size `0x448D14` | `0x44E`, `0x44CC8C` |
+| `0x20450D40–0x204549F0` | unused, zero | payload |
+| NOR `0xC00C`, `0xC014` | APP blocks `0x44A`, size `0x448D14` | `0x44E`, `0x44C9F0` |
 
 ## Legal
 

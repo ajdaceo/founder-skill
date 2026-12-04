@@ -6,11 +6,6 @@
 active = cinema
 
 [system]
-# Recording bitrate. 100 = stock. These lines raise the 8 Mbps stock ceiling.
-# Untested on hardware: start with the conservative values shown and check
-# your footage for dropped frames before going higher. Hard limit is 24000.
-bitrate_pct = 100
-bitrate_max_kbps = 0
 log = 1
 
 [natural]

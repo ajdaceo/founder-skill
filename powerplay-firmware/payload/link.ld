@@ -17,7 +17,6 @@ fw_fs_open         = 0x20012D58;
 fw_fs_read         = 0x20012AEC;
 fw_fs_close        = 0x20012AE8;
 fw_fs_write        = 0x20012B04;
-fw_menu_get        = 0x2005B44C;
 fw_printf          = 0x201ACF90;
 fw_vip_set_dlc     = 0x200E893C;
 fw_vip_set_matrix  = 0x200E8F40;

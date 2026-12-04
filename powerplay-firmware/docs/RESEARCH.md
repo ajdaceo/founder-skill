@@ -49,7 +49,8 @@ The stock firmware uses two of these for its BRIGHTNESS / CONTRAST / SATURATION 
 | `0x200E893C` | `MDrvDecSclVipSetDlcConfig(cfg)`. 64 × 10-bit points: `hi = cfg[0x17+i]`, `lo = (cfg[0x57+i] >> [0,2,4,6][i&3]) & 3` |
 | `0x201A57DC` / `0x201A5890` | contrast / brightness setters (rebuild the DLC) |
 | `0x201A595C` | saturation setter. Writes two chroma gains into the global `s16[9]` at `0x204CD034` (`[0]`, `[8]`), then tail-calls `0x200E8F40`, which writes VIP regs `0x1F2C3698…` |
-| `0x20022D08` | parameter getter. Case 6 = main-stream bitrate from the table built by `0x201F1DE4`, capped at **8 Mbps** (`0x20022F40–5C`) unless menu byte `+0xD` is set |
+| `0x20022D08` | parameter getter. Case 6 = main-stream bitrate from the table built by `0x201F1DE4`, capped at 8 Mbps when menu byte `+0xD` (`VideoPreRecord`, 0 = on) is 0. Used only for free-space estimates and logging |
+| `0x20023054` | `AHC_VIDEO_SetRecordModeSetBitRate`: reads the same table **directly** (`+0x50`, or `+0x140` for modes 9/10) and passes it to the encoder (`0x20044924(0, bps)`). This is the real encoder bitrate. If the encoder rejects the value and a debug flag is set, it loops forever |
 
 **Open question (needs hardware):** whether the VIP output feeds the
 encoder, so that looks are *recorded*, or only the display. This is **not proven**.
@@ -67,7 +68,7 @@ before encoding) has been found yet. CPU-rendered effects depend on one.
 | Saturation, monochrome, per-channel chroma gain | Hardware chroma gains | **Implemented (v0.1)**. Per-channel is experimental |
 | Custom tone curves, user presets, combining effects | `LOOKS.TXT` engine (all stages compose) | **Implemented (v0.1)**, 12 example looks |
 | Solarisation, posterise, luma negative | Non-monotonic DLC curves | **Implemented, experimental**: the hardware may clamp or reject non-monotonic curves |
-| Bitrate control | Replaces the 8 Mbps ceiling in the bitrate getter | **Implemented (v0.1)**, configurable up to 24 Mbps. Encoder and SD behaviour above 8 Mbps is untested |
+| Bitrate control | Patch the encoder set-up at `0x20023054` **and** the getter, so that the space estimates match | **Removed in v0.1.1.** v0.1.0 patched only the getter, which changed space estimates but not the encoder (`AUDIT.md` F1). Feasible later, after looks are validated. Risk: the encoder may reject higher values. The stock `usercfg.txt` key `BitRate` (1–15) is unexplored |
 | Selective colour (e.g. keep reds) | VIP IHC/ICC (per-hue saturation and hue) | Feasible in hardware. Needs the IHC/ICC config struct layout (v0.2) |
 | Sharpness / noise reduction | VIP Peaking / NLM | Feasible in hardware. Struct layouts not yet decoded |
 | Night-vision tint, thermal false colour | Need a luma → colour map, which DLC and the chroma gains cannot do | Needs the CPU frame hook, or the VIP FCC/ICE blocks if their semantics allow. Research item |
@@ -82,7 +83,7 @@ before encoding) has been found yet. CPU-rendered effects depend on one.
 | | INVIZ REPLAY (~US$20–30) | OpenPlay v0.1 (this project) |
 |---|---|---|
 | Colour/tone looks | ~16–18 fixed effects incl. bloom and "RF" styles | 12 example looks, **fully user-definable** (curves, levels, gamma, contrast, saturation), unlimited combinations via a text file |
-| Bitrate | Up to ~30 Mbps (LOW/MED/HIGH) | Configurable scale and ceiling, hard-limited to 24 Mbps. **Unverified on hardware** |
+| Bitrate | Up to ~30 Mbps (LOW/MED/HIGH) | Stock. Not yet implemented (see §3) |
 | Effect selection | On-device menu | Text file on the SD card (applied at card mount). Button switching is planned |
 | Bloom / glow / spatial effects | Yes | No (needs the frame hook) |
 | Audio controls | Yes | No |
@@ -102,7 +103,7 @@ UART access for anything marked ★.
 | Item | Estimate | Main risk |
 |---|---|---|
 | Hardware validation (START-HERE stages A–D) | About 2 h of the user's time, plus a ~A$25 programmer | VIP may not affect recordings (then looks are display-only) |
-| Bitrate tuning to a safe maximum | 1–2 h of recording tests | Encoder or SD write stalls above some rate |
+| Encoder bitrate (patch `0x20023054` and the getter) plus tuning | 1–2 days, plus 1–2 h of recording tests | Encoder rejects high values; SD write stalls |
 | v0.2: selective colour and sharpness (IHC/ICC/Peaking) | 2–4 days | Struct semantics, which need hardware iteration |
 | Look cycling on power-on / card insert (§8 option A) | about half a day | None significant |
 | v0.2: button look cycling with an on-screen name | 2–3 days ★ | Key/event mapping, OSD drawing |

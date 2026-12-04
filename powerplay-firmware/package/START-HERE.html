@@ -95,9 +95,11 @@ programmer read back. That returns it exactly to how it was, including v1. Then 
 <li><span class="pp">PowerPlay</span> Card in → power on → wait for the update to finish and the live view to return.</li>
 <li><span class="pc">PC</span> Card in the PC → helper <b>[C]</b>.</li>
 <li><span class="pp">PowerPlay</span> Power on, record 20 seconds, power off. It should behave exactly like stage C.</li>
-<li><span class="pc">PC</span> Card in the PC → helper <b>[S]</b>. It must show <code>OpenPlay 0.1.1</code> and <code>config=none (stock)</code>. Then helper <b>[9]</b> (puts the looks file on the card, set to <code>noir</code>).</li>
+<li><span class="pc">PC</span> Card in the PC → helper <b>[9]</b> (puts the looks file on the card, set to <code>noir</code>).
+With no looks file OpenPlay writes nothing to the card, so this is the first time it leaves a trace.</li>
 <li><span class="pp">PowerPlay</span> Power on. The live view should be <b>black and white with strong contrast</b>. Record 20 seconds.</li>
-<li><span class="pc">PC</span> Play the recording: it should also be black and white. Helper <b>[S]</b> shows the log.</li>
+<li><span class="pc">PC</span> Play the recording: it should also be black and white. Helper <b>[S]</b> must show
+<code>OpenPlay 0.1.1</code>, <code>active=noir</code> and <code>warnings=0</code>.</li>
 </ol>
 <div class="box ok"><b>Send me:</b> the text helper [S] shows, whether the stage A and stage D recordings matched the screen,
 the chip marking from stage B, and a photo of the board. That is everything needed for the next version.</div>
@@ -113,16 +115,16 @@ Choose which look is active.</li>
 Or save it over <code>Looks\LOOKS.TXT</code> in this folder and use helper <b>[9]</b>.</li>
 <li>Put the card in the PowerPlay and power on. The active look is applied when the card is read.</li>
 </ol>
-<p>Sliders marked <i>exp.</i> are experimental: the hardware may not accept them. Bitrate settings stay at stock
-until you change them; raise them a step at a time and check recordings for stutter.</p>
+<p>Sliders marked <i>exp.</i> are experimental: the hardware may not accept them. Recording bitrate is stock in
+this version (Docs\AUDIT.html explains why the earlier bitrate option was removed).</p>
 
 <h2>What is proven and what is not</h2>
 <table>
 <tr><th>Proven (on a PC)</th><th>Not proven until you do the steps above</th></tr>
 <tr><td>Every changed byte is listed and checked. With no looks file, OpenPlay sends the hardware exactly the
-stock values (emulated against the real firmware code). 42 automated tests pass. An independent audit was done (Docs\AUDIT.html).</td>
+stock values and writes nothing to the card (emulated against the real firmware code). 39 automated tests pass. An independent audit was done (Docs\AUDIT.html).</td>
 <td>That stock v2 runs on your exact unit. That looks appear in recordings. That the programmer reads your chip in-circuit.
-That experimental looks and higher bitrates work on the real hardware.</td></tr>
+That experimental looks work on the real hardware.</td></tr>
 </table>
 <p>More detail: <a href="RECOVERY.html">RECOVERY.html</a>, <a href="Docs/AUDIT.html">Docs\AUDIT.html</a>,
 <a href="Docs/TESTING.html">Docs\TESTING.html</a>, <a href="Docs/LOOKS.html">Docs\LOOKS.html</a>.</p>

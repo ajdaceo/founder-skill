@@ -24,7 +24,7 @@ boot loader too.
 How OpenPlay is designed around this:
 
 * **Before the first SD mount, OpenPlay changes nothing.** The DLC/matrix
-  filters and the bitrate hook pass values straight through until a card has been
+  filters pass values straight through until a card has been
   read. The emulator confirms the output is byte-identical to stock (`test_passthrough_*`).
 * All new behaviour starts in `fx_sd_mounted`. That runs *after* the stock update,
   NOR-dump and MCU checks, and it does nothing while `powerplay.bin` is on the card.
@@ -46,7 +46,10 @@ How OpenPlay is designed around this:
 2. Calling the VIP drivers from the SD-mount context (re-applying a look) on
    real hardware. This affects only cards carrying `LOOKS.TXT`, so it is recoverable
    by removing the file.
-3. Bitrates above 8 Mbps may stress the encoder or the SD card. This is off unless you set it.
+3. With `LOOKS.TXT` present, OpenPlay writes `OPENPLAY.LOG` to the card each time the
+   card is read. Pulling the power at that exact moment could damage the card's file
+   table, as with any write. Set `log = 0` once you no longer need the log. With no
+   `LOOKS.TXT`, nothing is ever written.
 4. Power loss **during** any firmware update (stock or OpenPlay) can leave the
    NOR half-written. Use a charged battery and do not interrupt the update.
 

@@ -68,11 +68,8 @@
       <p class="note">The look applied when the card is inserted. "None" keeps the stock picture.</p>
     </div>
     <div class="group">
-      <h2>Recording</h2>
-      <div class="ctl stack"><label>Bitrate scale % (100 = stock)</label><input type="range" id="sys_pct" min="50" max="300"><input type="number" id="sys_pct_n" min="50" max="300"></div>
-      <div class="ctl stack"><label>Max kbit/s (0 = stock 8000)</label><input type="range" id="sys_max" min="0" max="24000" step="1000"><input type="number" id="sys_max_n" min="0" max="24000" step="1000"></div>
-      <label class="note"><input type="checkbox" id="sys_log"> Write OPENPLAY.LOG</label>
-      <p class="warnbox" id="sysWarn"></p>
+      <h2>Diagnostics</h2>
+      <label class="note"><input type="checkbox" id="sys_log"> Write OPENPLAY.LOG to the card (shows the active look and any problems in this file)</label>
     </div>
   </section>
 
@@ -183,15 +180,7 @@ function renderList() {
 }
 
 function renderSystem() {
-  $("sys_pct").value = $("sys_pct_n").value = cfg.bitrate_pct;
-  $("sys_max").value = $("sys_max_n").value = cfg.bitrate_max_kbps;
   $("sys_log").checked = !!cfg.log;
-  const w = [];
-  if (cfg.bitrate_pct !== 100 || cfg.bitrate_max_kbps !== 0)
-    w.push("Untested on hardware: raise in steps (12000, 16000, 20000) and check recordings for stutter. Use a fast U3/V30 card.");
-  if (cfg.bitrate_pct > 100 && cfg.bitrate_max_kbps === 0)
-    w.push("Note: with Max = 0 the stock 8000 kbit/s ceiling still applies.");
-  $("sysWarn").textContent = w.join("\n");
 }
 
 function renderLook() {
@@ -314,10 +303,6 @@ function init() {
   $("name").onchange = (e) => { const l = cfg.looks[sel], old = l.name; const n = e.target.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 15);
     if (!n || cfg.looks.some((x, i) => i !== sel && x.name === n)) { e.target.value = old; status("Names must be unique, 1–15 letters/digits."); return; }
     l.name = n; if (cfg.active === old) cfg.active = n; renderLook(); };
-  const sys = (k, v, lo, hi) => { v = Math.round(+v); if (!Number.isFinite(v)) return; cfg[k] = Math.min(hi, Math.max(lo, v)); renderAll(); };
-  $("sys_pct").oninput = (e) => sys("bitrate_pct", e.target.value, 50, 300); $("sys_pct_n").onchange = (e) => sys("bitrate_pct", e.target.value, 50, 300);
-  $("sys_max").oninput = (e) => sys("bitrate_max_kbps", e.target.value, 0, 24000);
-  $("sys_max_n").onchange = (e) => { let v = +e.target.value; if (v > 0 && v < 1000) v = 1000; sys("bitrate_max_kbps", v, 0, 24000); };
   $("sys_log").onchange = (e) => { cfg.log = e.target.checked ? 1 : 0; renderLook(); };
   $("btnClearCurve").onclick = () => { cfg.looks[sel].curve = []; renderLook(); };
   const cv = $("curve");

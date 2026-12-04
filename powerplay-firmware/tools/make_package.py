@@ -106,9 +106,14 @@ def main():
     tmp_stock = os.path.join(ROOT, "build", "stock-powerplay.bin")
     with open(tmp_stock, "wb") as f:
         f.write(stock)
+    tmp_release = os.path.join(ROOT, "build", "release-powerplay.bin")
+    with open(tmp_release, "wb") as f:
+        f.write(blob)
     if not a.skip_tests:
-        env = dict(os.environ, PP_STOCK_BIN=tmp_stock)
+        # the emulated suite runs against this exact release file
+        env = dict(os.environ, PP_STOCK_BIN=tmp_stock, PP_OPENPLAY_BIN=tmp_release)
         subprocess.check_call(["sh", os.path.join(ROOT, "tests", "run_all.sh")], env=env)
+    os.remove(tmp_release)
 
     shutil.rmtree(stage, ignore_errors=True)
     top = os.path.join(stage, f"OpenPlay-{ver}")

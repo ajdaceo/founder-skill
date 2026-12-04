@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Host unit tests for payload/looks.c: fixed-point maths, tone curves, the DLC
-encoding, the colour matrix, the LOOKS.TXT parser and the bitrate rule."""
+encoding, the colour matrix, and the LOOKS.TXT parser."""
 import ctypes
 import math
 import os
@@ -173,7 +173,7 @@ class Parser(unittest.TestCase):
         self.assertIn("natural", names)
         nat = c.looks[names.index("natural")]
         self.assertTrue(LIB.look_is_identity(ctypes.byref(nat)))
-        self.assertEqual((c.bitrate_pct, c.bitrate_max_kbps, c.log), (100, 0, 1))
+        self.assertEqual(c.log, 1)
 
     def test_windows_text(self):
         text = "﻿Active = Punch\r\n[PUNCH]\r\nSaturation = 140 ; comment\r\n"
@@ -194,11 +194,11 @@ class Parser(unittest.TestCase):
 
     def test_clamps_and_warnings(self):
         c = hostlib.parse(LIB, "[x]\nsaturation=999\ngamma=1\nfoo=1\ncontrast=abc\n"
-                               "[system]\nbitrate_pct=1000\nbitrate_max_kbps=99999\n")
+                               "[system]\nbitrate_pct=150\n")
         lk = c.looks[0]
         self.assertEqual((lk.saturation, lk.gamma, lk.contrast), (200, 20, 0))
-        self.assertEqual((c.bitrate_pct, c.bitrate_max_kbps), (300, 24000))
-        self.assertEqual((c.warnings, c.first_bad_line), (2, 4))
+        # bitrate settings were removed in v0.1.1: an old file gets a warning, not a silent effect
+        self.assertEqual((c.warnings, c.first_bad_line), (3, 4))
 
     def test_bad_levels_reset(self):
         c = hostlib.parse(LIB, "[x]\nblack=200\nwhite=100\n")
@@ -221,7 +221,7 @@ class Parser(unittest.TestCase):
 
     def test_empty_and_garbage(self):
         c = hostlib.parse(LIB, b"")
-        self.assertEqual((c.nlooks, c.active, c.bitrate_pct, c.log), (0, -1, 100, 1))
+        self.assertEqual((c.nlooks, c.active, c.log), (0, -1, 1))
         rnd = random.Random(1)
         for _ in range(3000):
             blob = bytes(rnd.randrange(256) for _ in range(rnd.randrange(0, 600)))
@@ -230,34 +230,6 @@ class Parser(unittest.TestCase):
             c = hostlib.parse(LIB, blob)
             self.assertLessEqual(c.nlooks, 12)
             self.assertTrue(-1 <= c.active < max(1, c.nlooks))
-            self.assertTrue(50 <= c.bitrate_pct <= 300)
-
-
-class Bitrate(unittest.TestCase):
-    def stock(self, br, flag):
-        return 8000000 if (flag == 0 and br >= 8000000) else br
-
-    def test_default_is_stock(self):
-        c = hostlib.parse(LIB, "")
-        for br in [0, 1920000, 3840000, 7680000, 8000000, 8000001, 12000000, 32000000]:
-            for flag in (0, 1):
-                self.assertEqual(LIB.cfg_bitrate(ctypes.byref(c), br, flag), self.stock(br, flag))
-
-    def test_scaled(self):
-        c = hostlib.parse(LIB, "[system]\nbitrate_pct=150\nbitrate_max_kbps=16000\n")
-        self.assertEqual(LIB.cfg_bitrate(ctypes.byref(c), 7680000, 0), 11520000)
-        self.assertEqual(LIB.cfg_bitrate(ctypes.byref(c), 12000000, 0), 16000000)
-        self.assertEqual(LIB.cfg_bitrate(ctypes.byref(c), 12000000, 1), 18000000)
-
-    def test_hard_cap(self):
-        c = hostlib.parse(LIB, "[system]\nbitrate_pct=300\nbitrate_max_kbps=24000\n")
-        self.assertEqual(LIB.cfg_bitrate(ctypes.byref(c), 32000000, 1), 24000000)
-        self.assertEqual(LIB.cfg_bitrate(ctypes.byref(c), 12000000, 0), 24000000)
-
-    def test_ceiling_only(self):
-        c = hostlib.parse(LIB, "[system]\nbitrate_max_kbps=12000\n")
-        self.assertEqual(LIB.cfg_bitrate(ctypes.byref(c), 12000000, 0), 12000000)
-        self.assertEqual(LIB.cfg_bitrate(ctypes.byref(c), 7680000, 0), 7680000)
 
 
 if __name__ == "__main__":

@@ -48,8 +48,6 @@ def b(src, dst, cond=0xE):
     return (cond << 28) | (0b1010 << 24) | (off & 0xFFFFFF)
 
 
-MOV_R0_R4 = 0xE1A00004
-MOV_R4_R0 = 0xE1A04000
 
 
 def read_syms(elf_path):
@@ -71,14 +69,6 @@ def patch_list(sym):
          "saturation setter: tail call b 0x200E8F40 -> b fx_matrix_filter"),
         (0x2006845C, 0xEBFFFF2E, bl(0x2006845C, sym["fx_sd_mounted"]),
          "SD-mount handler: final bl 0x2006811C -> bl fx_sd_mounted"),
-        (0x20022F40, 0xEB00E141, MOV_R0_R4,
-         "bitrate getter case 6: bl menu_get -> mov r0, r4"),
-        (0x20022F44, 0xE5D0300D, bl(0x20022F44, sym["fx_bitrate"]),
-         "bitrate getter case 6: ldrb r3,[r0,#0xd] -> bl fx_bitrate"),
-        (0x20022F48, 0xE3530000, MOV_R4_R0,
-         "bitrate getter case 6: cmp r3,#0 -> mov r4, r0"),
-        (0x20022F4C, 0x1A000038, b(0x20022F4C, 0x20023034),
-         "bitrate getter case 6: bne exit -> b exit (old ceiling block now dead)"),
     ]
 
 

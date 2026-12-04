@@ -193,7 +193,6 @@ void cfg_default(struct config *c)
     for (i = 0; i < sizeof *c; i++)
         p[i] = 0;
     c->active = -1;
-    c->bitrate_pct = 100;
     c->log = 1;
 }
 
@@ -202,26 +201,6 @@ const struct look *cfg_active(const struct config *c)
     if (c->active < 0 || c->active >= c->nlooks)
         return 0;
     return &c->looks[c->active];
-}
-
-uint32_t cfg_bitrate(const struct config *c, uint32_t br, int menu_flag)
-{
-    uint32_t cap = STOCK_BITRATE_CAP;
-    if (c->bitrate_pct == 100 && c->bitrate_max_kbps == 0) {
-        /* exactly the stock rule */
-        if (menu_flag == 0 && br >= cap)
-            br = cap;
-        return br;
-    }
-    if (c->bitrate_pct != 100)
-        br = (br / 1000u) * (uint32_t)c->bitrate_pct / 100u * 1000u;
-    if (c->bitrate_max_kbps)
-        cap = (uint32_t)c->bitrate_max_kbps * 1000u;
-    if (menu_flag == 0 && br >= cap)
-        br = cap;
-    if (br > HARD_BITRATE_CAP)
-        br = HARD_BITRATE_CAP;
-    return br;
 }
 
 static int lower(int ch) { return (ch >= 'A' && ch <= 'Z') ? ch + 32 : ch; }
@@ -373,11 +352,7 @@ int cfg_parse(struct config *c, const char *t, int len)
         } else if (sec == SYS) {
             int v;
             if (!parse_value(t + v0, v1 - v0, &v)) { warn(c, line); continue; }
-            if (tok_eq(t + k0, k1 - k0, "bitrate_pct"))
-                c->bitrate_pct = (int16_t)clampi(v, 50, 300);
-            else if (tok_eq(t + k0, k1 - k0, "bitrate_max_kbps"))
-                c->bitrate_max_kbps = (int16_t)(v == 0 ? 0 : clampi(v, 1000, (int)(HARD_BITRATE_CAP / 1000)));
-            else if (tok_eq(t + k0, k1 - k0, "log"))
+            if (tok_eq(t + k0, k1 - k0, "log"))
                 c->log = (int16_t)(v != 0);
             else
                 warn(c, line);

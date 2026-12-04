@@ -116,6 +116,36 @@ function Test-NorImage([string]$p) {
     return ,$problems
 }
 
+function Read-Bytes([string]$p, [int]$offset, [int]$count) {
+    $fs = [System.IO.File]::OpenRead($p)
+    try {
+        $buf = New-Object byte[] $count
+        [void]$fs.Seek($offset, [System.IO.SeekOrigin]::Begin)
+        $n = $fs.Read($buf, 0, $count)
+        if ($n -ne $count) { return $null }
+        return ,$buf
+    } finally { $fs.Close() }
+}
+
+function Test-Layout([string]$img) {
+    # The SD updater keeps the partition table already on the device and lays the
+    # new image out by it, so the device's table must equal the one v2 was built for.
+    # Table: NOR 0xC0..0x13F; in powerplay.bin the NOR starts after a 32-byte header.
+    $mine = Read-Bytes $img 0xC0 0x80
+    $v2 = Read-Bytes (Join-Path $Pkg "Firmware-Stock/powerplay.bin") (0x20 + 0xC0) 0x80
+    if (-not $mine -or -not $v2) { return $false }
+    for ($i = 0; $i -lt 0x80; $i++) { if ($mine[$i] -ne $v2[$i]) { return $false } }
+    return $true
+}
+
+function Report-Layout([string]$img) {
+    if (Test-Layout $img) { Ok "flash layout (partition table) is identical to stock v2"; return $true }
+    Bad "flash layout (partition table) DIFFERS from stock v2."
+    Info "Installing v2 or OpenPlay could then write parts of the image to the wrong place."
+    Info "Do not install anything. Send the backup file for checking first."
+    return $false
+}
+
 function Compare-Images([string]$a, [string]$b) {
     # returns "" when identical, otherwise a short description of where they differ
     if ((Get-Item -LiteralPath $a).Length -ne (Get-Item -LiteralPath $b).Length) { return "different sizes" }
@@ -168,6 +198,7 @@ function Step-SaveBackup {
         Set-Content -LiteralPath ($dst + ".sha256") -Value ($h + " *" + $name) -Encoding ASCII
         Ok "backup saved: My-Backups\$name"
         Ok "SHA-256 $h"
+        [void](Report-Layout $dst)
         Say "       Also copy the My-Backups folder somewhere else (USB stick or cloud)." "Yellow"
     }
     Remove-CardFiles @("DumpNor2SD.bin")
@@ -197,7 +228,13 @@ function Require-RecoveryProven {
     # Flashing is only offered once step 6 has saved a verified programmer read.
     $proof = @()
     if (Test-Path -LiteralPath $Backups) { $proof = @(Get-ChildItem -LiteralPath $Backups -Filter "PowerPlay-programmer-read-*.bin") }
-    if ($proof.Count -gt 0) { Ok ("recovery proven earlier: My-Backups\" + $proof[0].Name); return }
+    if ($proof.Count -gt 0) {
+        Ok ("recovery proven earlier: My-Backups\" + $proof[0].Name)
+        if (Report-Layout $proof[0].FullName) { return }
+        $a = Read-Host "To continue anyway, type exactly: I ACCEPT THE RISK"
+        if ($a -ne "I ACCEPT THE RISK") { throw "Stopped. Nothing was copied to the card." }
+        return
+    }
     Bad "Recovery has not been proven yet (step 6 has not saved a programmer read)."
     Info "If this update stops the PowerPlay booting, the SD-card updater may not work any more."
     Info "Only an SPI programmer can then repair it. Do step 6 first."
@@ -256,7 +293,7 @@ function Step-Status {
     }
     $log = CardFile "OPENPLAY.LOG"
     if (Test-Path -LiteralPath $log) { Say "--- OPENPLAY.LOG ---" "Cyan"; Get-Content -LiteralPath $log | ForEach-Object { Info $_ } }
-    else { Info "No OPENPLAY.LOG (normal before OpenPlay is installed)" }
+    else { Info "No OPENPLAY.LOG (normal before OpenPlay is installed, and whenever LOOKS.TXT is absent)" }
 }
 
 function Step-CheckReads {
@@ -285,12 +322,15 @@ function Step-CheckReads {
         if ($d2) { Info "differs from the SD-card backup: $d2 (small differences in the settings area at 0x738000-0x7B8000 are normal)" }
         else { Ok "identical to the SD-card backup" }
     }
+    $layoutOk = $true
+    if ($okAll) { $layoutOk = Report-Layout $reads[0] }
     if ($okAll) {
         New-Item -ItemType Directory -Force -Path $Backups | Out-Null
         $name = "PowerPlay-programmer-read-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".bin"
         Copy-Item -LiteralPath $reads[0] -Destination (Join-Path $Backups $name)
         Ok "saved as My-Backups\$name"
-        Say "RECOVERY PROVEN: your programmer can read this chip reliably. You may continue to step 7." "Green"
+        if ($layoutOk) { Say "RECOVERY PROVEN: your programmer can read this chip reliably. You may continue to step 7." "Green" }
+        else { Say "RECOVERY PROVEN, but STOP: the flash layout differs from v2. Send the read for checking before step 7." "Yellow" }
     } else {
         Say "Recovery is NOT proven yet. Do not flash anything. See RECOVERY.html, 'If the reads fail'." "Red"
     }

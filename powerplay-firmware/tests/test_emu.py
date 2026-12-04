@@ -5,16 +5,21 @@ The stock powerplay.bin is not part of this repository. Point PP_STOCK_BIN at yo
 own copy (see docs/INSTALL.md). Without it, these tests are skipped.
 
 What is checked:
-  * Image: the only differences from stock are the 7 patched words, 2 header
+  * Image: the only differences from stock are the 3 patched words, 2 header
     fields, the payload in the cave, and the digest. The IPL's load length covers
     the payload and stays below BSS.
   * Pass-through: with no LOOKS.TXT, the DLC struct, colour matrix and every
-    bitrate the firmware computes are identical to stock.
+    bitrate the firmware computes are identical to stock, and nothing is
+    written to the card.
   * Looks: after an SD mount with LOOKS.TXT, the firmware's own PQ code produces
-    the curve and matrix predicted by the host build of looks.c, and the bitrate
-    follows the [system] settings.
-  * Safety: a pending powerplay.bin or NOFX.TXT disables everything. Malformed
-    files do not crash. Stack use stays small.
+    the curve and matrix predicted by the host build of looks.c, including
+    extreme custom curves.
+  * Safety: a pending powerplay.bin or NOFX.TXT disables everything. The log is
+    written only with LOOKS.TXT and a card reported mounted. Malformed files do
+    not crash. Stack use stays small.
+
+Set PP_OPENPLAY_BIN to test a prebuilt OpenPlay powerplay.bin (the release file
+itself) instead of a fresh build.
 """
 import os
 import random
@@ -32,6 +37,7 @@ import ppfw  # noqa: E402
 from emu import Emu  # noqa: E402
 
 STOCK = os.environ.get("PP_STOCK_BIN", "")
+RELEASE = os.environ.get("PP_OPENPLAY_BIN", "")
 
 DLC_SET = 0x200E893C
 MTX_SET = 0x200E8F40
@@ -45,6 +51,7 @@ FS_OPEN, FS_READ, FS_WRITE, FS_CLOSE, PRINTF = 0x20012D58, 0x20012AEC, 0x20012B0
 SD_MOUNTED_HOOK = 0x2006845C
 MTX_GLOBAL = 0x204CD034      # s16[9] the saturation setter fills (literal at 0x201A5A08)
 DLC_DEFINED = 0xEB           # FUN_201a5090 initialises struct bytes 0x00..0xEA
+SD_STATUS = 0x20459072       # mount status byte; 1/2 = mounted
 
 
 class FakeFS:
@@ -134,10 +141,15 @@ class Rig:
         ok = e.call(BR_GET, stream, 6, out)
         return ok, e.r32(out)
 
-    def mount(self, files):
+    def mount(self, files, status=1):
+        self.e.write(SD_STATUS, bytes([status]))
         fs = FakeFS(self.e, files)
         self.e.call(SD_MOUNTED_HOOK, until=SD_MOUNTED_HOOK + 4)   # just the hooked `bl`
         return fs
+
+
+def writes(fs):
+    return [op[1].upper() for op in fs.log if op[0] == "open" and op[2] != "rb"]
 
 
 def app_bytes(blob):
@@ -155,6 +167,12 @@ class Emulated(unittest.TestCase):
         payload, sym = build.make_payload()
         cls.sym = sym
         cls.blob, cls.manifest = build.build(cls.stock_blob, payload, sym)
+        if RELEASE:
+            with open(RELEASE, "rb") as f:
+                release = f.read()
+            # the release must be exactly what this source tree builds
+            assert release == cls.blob, "PP_OPENPLAY_BIN differs from a fresh build of this tree"
+            cls.blob = release
         cls.stock_app, _, cls.stock_nor = app_bytes(cls.stock_blob)
         cls.app, cls.info, cls.nor = app_bytes(cls.blob)
         cls.lib = hostlib.load()
@@ -223,8 +241,7 @@ class Emulated(unittest.TestCase):
         fs = p.mount({})
         self.assertEqual(p.tail, 1)
         self.assertEqual((len(p.dlc), len(p.mtx)), (n_dlc, n_mtx), "no re-apply without a look")
-        self.assertIn("SD:\\OPENPLAY.LOG", fs.files)
-        self.assertIn(b"config=none (stock)", fs.files["SD:\\OPENPLAY.LOG"])
+        self.assertEqual(writes(fs), [], "nothing written without LOOKS.TXT")
         self.assertEqual(s.brightness(70), p.brightness(70))
         self.assertLess(0x206F0000 - p.e.min_sp, 1024, "stack use")
 
@@ -294,24 +311,31 @@ class Emulated(unittest.TestCase):
         self.assertEqual(len(p.dlc), n)
         self.assertFalse(any(op[0] in ("read", "write") for op in fs.log), fs.log)
 
-    def test_bitrate_override(self):
+    def test_log_only_when_opted_in_and_mounted(self):
+        _, p = self.rigs()
+        looks = b"active=a\n[a]\nsaturation=50\n"
+        self.assertEqual(writes(p.mount({"SD:\\NOFX.TXT": b"", "SD:\\LOOKS.TXT": looks})), [])
+        self.assertEqual(writes(p.mount({"SD:\\LOOKS.TXT": b"[system]\nlog=0\n" + looks})), [])
+        for status in (0, 3, 255):
+            self.assertEqual(writes(p.mount({"SD:\\LOOKS.TXT": looks}, status=status)), [], status)
+        for status in (1, 2):
+            self.assertEqual(writes(p.mount({"SD:\\LOOKS.TXT": looks}, status=status)), ["SD:\\OPENPLAY.LOG"])
+        self.assertEqual(p.tail, 7)
+
+    def test_extreme_curves_through_firmware(self):
+        # regression for the v0.1.0 32-bit overflow in curve_lookup (found by the audit)
         s, p = self.rigs()
-        cfg = b"[system]\nbitrate_pct=150\nbitrate_max_kbps=16000\n"
-        p.mount({"SD:\\LOOKS.TXT": cfg})
-        c = hostlib.parse(self.lib, cfg)
-        changed = 0
-        for res in range(6):
-            for q in range(3):
-                for flag in (0, 1):
-                    raw = s.bitrate(0, 0, res, q, 1)[1]          # stock table value, no ceiling
-                    ok, got = p.bitrate(0, 0, res, q, flag)
-                    self.assertEqual(got, self.lib.cfg_bitrate(c, raw, flag))
-                    changed += got != s.bitrate(0, 0, res, q, flag)[1]
-                    self.assertLessEqual(got, 24000000)
-        self.assertGreater(changed, 0)
-        # sub-stream (stream 1) is never touched
-        for flag in (0, 1):
-            self.assertEqual(s.bitrate(1, 0, 0, 0, flag), p.bitrate(1, 0, 0, 0, flag))
+        stock_dlc = s.brightness(50)
+        p.brightness(50)
+        for curve in ("0:0,255:255", "128:255", "64:0,192:255", "0:0,1:255", "254:0,255:255",
+                      "0:255,255:0", "0:0,10:250,20:5,255:255"):
+            text = ("[x]\ncurve=" + curve + "\n").encode()
+            c = hostlib.parse(self.lib, text)
+            p.mount({"SD:\\LOOKS.TXT": text})
+            if c.looks[0].ncurve:
+                want = hostlib.apply_dlc(self.lib, c.looks[0], stock_dlc)
+                self.assertEqual(p.dlc[-1], want, curve)
+                self.assertTrue(all(0 <= self.lib.look_eval(c.looks[0], v) <= 1023 for v in range(1024)), curve)
 
     def test_garbage_files_do_not_crash(self):
         _, p = self.rigs()

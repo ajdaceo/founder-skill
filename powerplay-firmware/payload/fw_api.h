@@ -30,8 +30,9 @@ int  fw_vip_set_dlc(void *cfg);
  * 0x204CD034 and only ever sets [0] and [8]. 0x200E8F40 is a veneer to 0x201F4A48. */
 void fw_vip_set_matrix(int16_t *m);
 
-/* --- Menu settings block; byte +0xD gates the stock 8 Mbps bitrate ceiling. */
-const unsigned char *fw_menu_get(void);
+/* --- SD mount status byte (printed by the firmware as "Mount Status"); 1 or 2 = mounted.
+ * The stock updater waits for this (0x20015B2C) before touching files. */
+#define FW_SD_MOUNT_STATUS (*(volatile const uint8_t *)0x20459072)
 
 /* --- Original target of the call we take over at the end of the SD-mount handler. */
 void fw_sdmount_tail(void);

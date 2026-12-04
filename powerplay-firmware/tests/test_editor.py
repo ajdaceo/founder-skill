@@ -88,12 +88,12 @@ class EditorParity(unittest.TestCase):
         for trial in range(20):
             looks = [random_look(rnd, i) for i in range(rnd.randint(1, 12))]
             cfg = {"looks": looks, "active": looks[rnd.randrange(len(looks))]["name"],
-                   "bitrate_pct": rnd.randint(50, 300), "bitrate_max_kbps": rnd.choice([0, 12000, 24000]), "log": 1}
+                   "log": rnd.choice([0, 1])}
             r = node(WRITE_JS, cfg)
             self.assertEqual(r["warnings"], [])
             c = hostlib.parse(LIB, r["text"].encode())
             self.assertEqual((c.warnings, c.nlooks, c.active), (0, len(looks), r["active"]), r["text"])
-            self.assertEqual((c.bitrate_pct, c.bitrate_max_kbps), (cfg["bitrate_pct"], cfg["bitrate_max_kbps"]))
+            self.assertEqual(c.log, cfg["log"])
             for i, p in enumerate(looks):
                 lk = c.looks[i]
                 for k in KEYS:

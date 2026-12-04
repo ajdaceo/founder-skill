@@ -120,7 +120,7 @@
   }
 
   function parse(text) {
-    const cfg = { looks: [], active: null, bitrate_pct: 100, bitrate_max_kbps: 0, log: 1, warnings: [] };
+    const cfg = { looks: [], active: null, log: 1, warnings: [] };
     if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
     let sec = "top", cur = null, lineNo = 0;
     const warn = (msg) => cfg.warnings.push(`line ${lineNo}: ${msg}`);
@@ -145,9 +145,7 @@
       else if (sec === "sys") {
         const v = parseValue(val);
         if (v === null) { warn(`bad value for ${key}`); continue; }
-        if (key === "bitrate_pct") cfg.bitrate_pct = clampi(v, 50, 300);
-        else if (key === "bitrate_max_kbps") cfg.bitrate_max_kbps = v === 0 ? 0 : clampi(v, 1000, 24000);
-        else if (key === "log") cfg.log = v ? 1 : 0;
+        if (key === "log") cfg.log = v ? 1 : 0;
         else warn(`unknown key ${key}`);
       } else if (sec === "look") {
         if (key === "curve") { const p = parseCurve(val); if (p) cur.curve = p; else { cur.curve = []; warn("bad curve"); } continue; }
@@ -174,7 +172,7 @@
     const out = ["# OpenPlay looks file, written by the OpenPlay Looks Editor.",
       "# Copy to the root of the PowerPlay's microSD card. Reference: docs/LOOKS.md", ""];
     out.push(`active = ${cfg.active === null || cfg.active === undefined ? "none" : cfg.active}`, "");
-    out.push("[system]", `bitrate_pct = ${cfg.bitrate_pct}`, `bitrate_max_kbps = ${cfg.bitrate_max_kbps}`, `log = ${cfg.log}`, "");
+    out.push("[system]", `log = ${cfg.log}`, "");
     for (const l of cfg.looks.slice(0, LOOK_MAX)) {
       out.push(`[${l.name}]`);
       if (l.note) out.push(`# ${l.note.replace(/[\r\n]+/g, " ")}`);

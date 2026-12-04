@@ -12,12 +12,6 @@
 #define CURVE_PTS_MAX   8
 #define CFG_TEXT_MAX    4096
 
-/* Stock bitrate ceiling applied by the firmware when menu byte +0xD is 0. */
-#define STOCK_BITRATE_CAP   8000000u
-/* OpenPlay never lets a configured ceiling exceed this value. The 6 MB
- * bitstream ring buffer gives about 2 s of headroom at this rate. */
-#define HARD_BITRATE_CAP    24000000u
-
 struct look {
     char    name[LOOK_NAME_MAX];
     /* chroma (hardware colour matrix) */
@@ -43,8 +37,6 @@ struct config {
     int     nlooks;
     int     active;               /* index into looks[], -1 = stock            */
     struct look looks[LOOK_MAX];
-    int16_t bitrate_pct;          /* 100 = stock, 50..300                      */
-    int16_t bitrate_max_kbps;     /* 0 = stock ceiling, else 1000..24000       */
     int16_t log;                  /* write SD:\OPENPLAY.LOG (default 1)        */
     int16_t warnings;             /* unknown keys / bad values while parsing   */
     int16_t first_bad_line;
@@ -65,8 +57,6 @@ void     cfg_default(struct config *c);
 /* Parse LOOKS.TXT. Returns the number of looks defined. */
 int      cfg_parse(struct config *c, const char *text, int len);
 const struct look *cfg_active(const struct config *c);
-/* Final main-stream bitrate, given the firmware's table value and menu byte +0xD. */
-uint32_t cfg_bitrate(const struct config *c, uint32_t table_bps, int menu_flag);
 
 /* DLC struct offsets (see docs/RESEARCH.md, FUN_201a5090). */
 #define DLC_HI_OFF   0x17

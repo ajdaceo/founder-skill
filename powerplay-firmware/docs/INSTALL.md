@@ -45,7 +45,7 @@ python3 tools/build.py --base /path/to/stock/powerplay.bin --out build/powerplay
 
 The build prints a manifest (also written to `build/powerplay.manifest.json`) that
 lists every changed word. The reference build of v0.1.1 has SHA-256
-`@@HASH@@`.
+`5517e0f35d0a3d43347c354db51d4553d9758c6b0f30ee1a38e3e1d4ada3b119`.
 Rebuilding with arm-none-eabi-gcc 13.2.1 reproduces it. Other compiler versions give a
 different but equivalent payload.
 
@@ -67,9 +67,10 @@ python3 tools/make_package.py --stock-zip /path/to/powerplayv2_0032_01.zip
    Use a card **without** `LOOKS.TXT` for this first install.
 2. Power on and let the update finish, exactly as in step 2.
 3. Delete `powerplay.bin` from the card and reboot.
-4. **Check that it is alive:** after boot, the card should contain `OPENPLAY.LOG`
-   with `OpenPlay 0.1.1` and `config=none (stock)`. Record a short clip: it should be
-   identical in behaviour to stock.
+4. Record a short clip: it should behave exactly like stock. With no `LOOKS.TXT`,
+   OpenPlay writes nothing to the card, so there is no log yet.
+5. **Check that it is alive:** add `LOOKS.TXT` (§5) and reboot. The card should then
+   contain `OPENPLAY.LOG` starting `OpenPlay 0.1.1`.
 
 ## 5. Use looks
 

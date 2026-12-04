@@ -9,9 +9,7 @@ active look on top of the device's own BRIGHTNESS / CONTRAST / SATURATION settin
 active = cinema          # a look name, its number (1 = first), or none
 
 [system]
-bitrate_pct = 100        # scale the firmware's bitrate table, 50..300 (100 = stock)
-bitrate_max_kbps = 0     # ceiling in kbit/s, 0 = stock 8000, max 24000
-log = 1                  # write OPENPLAY.LOG on each mount
+log = 1                  # write OPENPLAY.LOG when the card is read (0 = never)
 
 [cinema]
 saturation = 85
@@ -75,20 +73,18 @@ by the actual payload code, with stock BRIGHTNESS and CONTRAST at 50:
 These are starting points chosen numerically. They have not been judged on real
 footage yet.
 
-## Bitrate
+## Bitrate (removed in v0.1.1)
 
-The firmware picks a bitrate from its own table (about 3.8–7.7 Mbps at 30 fps, by
-resolution and quality). Unless a hidden menu flag is set, it caps the result at 8 Mbps.
-`bitrate_pct` scales the table value. `bitrate_max_kbps` replaces the 8 Mbps
-cap. Only the main recording stream is affected. Example: `bitrate_pct = 150` with
-`bitrate_max_kbps = 12000` turns 7.68 Mbps into 11.52 Mbps.
-
-**Untested on hardware.** Raise it in steps (12000, 16000, 20000). After each step
-check a 5-minute recording for dropped frames or stutter, and use a fast (V30/U3) card.
+v0.1.0 had `bitrate_pct` and `bitrate_max_kbps`. The audit (`AUDIT.md` F1) showed
+that they changed only the firmware's free-space estimate, not the encoder. Raising
+them could make loop recording delete extra old clips. Both keys are now ignored
+and counted as warnings. The real encoder set-up is identified for a future version.
 
 ## NOFX.TXT and OPENPLAY.LOG
 
-* An empty `NOFX.TXT` in the root turns all effects and bitrate changes off.
-* `OPENPLAY.LOG` is rewritten on every mount (unless `log = 0`) with the version,
-  the active look, warnings, the bitrate settings and the last bitrate the
-  firmware asked for. It is the quickest way to confirm what the device is doing.
+* An empty `NOFX.TXT` in the root turns all effects off. Nothing is written to the card.
+* `OPENPLAY.LOG` is written each time the card is read, but **only** when `LOOKS.TXT`
+  is present, `log` is not 0 and the firmware reports the card as mounted. It holds
+  the version, the active look, warnings and how many picture updates were seen. It
+  is the quickest way to confirm what the device is doing. With no `LOOKS.TXT`,
+  OpenPlay writes nothing, so a card is treated exactly as stock treats it.

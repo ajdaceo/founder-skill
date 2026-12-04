@@ -23,7 +23,6 @@ class Look(ctypes.Structure):
 class Config(ctypes.Structure):
     _fields_ = [("nlooks", ctypes.c_int), ("active", ctypes.c_int),
                 ("looks", Look * LOOK_MAX),
-                ("bitrate_pct", ctypes.c_int16), ("bitrate_max_kbps", ctypes.c_int16),
                 ("log", ctypes.c_int16), ("warnings", ctypes.c_int16),
                 ("first_bad_line", ctypes.c_int16)]
 
@@ -39,8 +38,6 @@ def load():
     lib.look_apply_dlc.argtypes = [ctypes.POINTER(Look), ctypes.c_char_p]
     lib.look_apply_matrix.argtypes = [ctypes.POINTER(Look), ctypes.POINTER(ctypes.c_int16)]
     lib.cfg_parse.argtypes = [ctypes.POINTER(Config), ctypes.c_char_p, ctypes.c_int]
-    lib.cfg_bitrate.argtypes = [ctypes.POINTER(Config), ctypes.c_uint32, ctypes.c_int]
-    lib.cfg_bitrate.restype = ctypes.c_uint32
     lib.fx_log2_q16.argtypes = [ctypes.c_uint32]
     lib.fx_log2_q16.restype = ctypes.c_int32
     lib.fx_exp2_q16.argtypes = [ctypes.c_int32]
