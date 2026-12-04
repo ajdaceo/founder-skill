@@ -149,10 +149,30 @@ Boot twice (the first boot reads and saves it, the second applies it), record, a
 compare the recording with the screen. Restore with the values 50/50/50. The helper
 automates both (menu [2]/[3] and [4]).
 
+### Will it work on v1 (0001.0032.0055)?
+
+No copy of v1 exists outside your unit, so this can't be checked directly. The
+evidence comes from the public Mercury5 car-DV SDK (`fifteenhex/SDK_pulbic`, `Mercury5/`).
+The PowerPlay was built from it: the SDK's build tree uses the same build name,
+`316d_32_128_msw`, that appears in the firmware.
+
+| Feature used | In the SDK | Likely in v1? |
+|---|---|---|
+| `SD:0:\usercfg.txt` (picture test) | `ApplyUserTextSetting("SD:0:\\usercfg.txt", …)` in `UI/src/ahc_menu.c`, called **unconditionally** while settings are loaded. `rename` → `done.txt` in `Menu/src/MenuSetting.c` | **Very likely.** It is core SDK code, not an option |
+| Keys `PQContrast`, `PQSaturation`, `PQBrightness` | Settings table entries (`COMMON_KEY_PQCONTRAST`…) enabled by `MENU_GENERAL_PQ_*_EN`, the same switches that show CONTRAST/SATURATION in the menu | **Very likely**, given v1's menu has those controls |
+| `SD:\DumpNor2SD.bin` backup | `SDUpdateDumpSpiNor()` in `sd_updater/src/SD_Updater.c`, compiled only with `SD_FW_DUMP_BIN_NORFLASH`. After dumping it runs `while(1);`, the deliberate freeze | **Probable.** It is a build option, switched on in v2 |
+
+Every failure is harmless. A firmware without the feature ignores the file: the backup
+file stays empty, or `usercfg.txt` stays unrenamed. The test kit detects both and says so.
+The freeze after a backup is ended by popping out the batteries, which are removable
+18500 cells (Quick Start Guide).
+
 Limits of the test:
-* It was traced in **v2** (0002.0032.0001). Whether v1 0001.0032.0055 has the same
-  parser is unknown. `DONE.TXT` appearing shows that the file was read. If v1 ignores
-  it, the test is repeated after stock v2 is installed.
+* `DONE.TXT` appearing proves that the file was read. If v1 ignores it, the test
+  cannot be done on v1.
+* The settings change is saved like any menu change and is reversed by the restore
+  round (50/50/50, the defaults). If you had changed those settings from the defaults
+  before, set them again in the menu.
 * The on-screen BRIGHTNESS/CONTRAST menu items (OSD elements `0x203713A8`/`0x203713B8`)
   have **no call path to the VIP setters** that could be found. Using the menu might
   therefore not test the same thing. That is why the test uses `usercfg.txt`.
@@ -202,3 +222,21 @@ hardware logging.
 
 **Recommendation:** A first, because it needs no reverse engineering. B or C only if
 looks are confirmed in recordings and switching in flight matters.
+
+## 9. Recovery without opening the case or buying hardware
+
+Investigated December 2026. Short answer: no route can repair a PowerPlay that no
+longer starts without opening the case. Details and the risk-reduction plan, including
+porting OpenPlay to your own v1 so the boot loader is never replaced, are in
+`RECOVERY.md` §0.
+
+Evidence:
+* Boot loader dispatch (`ipl.bin`, decompiled): boot source = `0x1F0071C0 & 0xF03C`.
+  `0x20` = NOR, `0x4000` = SD (loads an `RTK…` file to `0x20A00000`). Anything else
+  stops. A UART key-press halts for ICE loading. A `0xBABE` value in `0x1F001C48` is the
+  suspend-resume path. No key, GPIO or file selects recovery.
+* Mercury5 boot ROM straps (linux-chenxing `mercury5/index.md`): `pm_spi_hld/sdo/sck`
+  = 1/1/0 for SPI NOR, 1/0/0 for SD, 0/1/0 for UART, 1/1/1 for USB device. These are the
+  flash chip's own lines. On another Mercury5 dash cam, SD boot is an internal button.
+* USB-C: stock v1 has no USB data function (Quick Start Guide: "The stock firmware does
+  not support downloading of files from the SD-Card over the USB port").

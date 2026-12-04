@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PowerPlay colour test: start here</title>
+<style>
+body{font:17px/1.6 "Segoe UI",system-ui,sans-serif;max-width:44em;margin:2em auto;padding:0 1em;color:#1b1b1b}
+h1{margin-bottom:.1em}.sub{color:#555;margin-top:0}
+ol>li{margin:.7em 0}
+.box{border:1px solid #ccc;border-left:5px solid #2e7d32;padding:.6em 1em;margin:1.2em 0;background:#f6fbf6}
+.warn{border-left-color:#b26a00;background:#fffaf0}
+code{font-family:Consolas,monospace;background:#f1f1f1;padding:0 .3em;border-radius:3px}
+table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.35em .6em;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<h1>PowerPlay colour test</h1>
+<p class="sub">One question: does the PowerPlay's colour processing show up in your <b>recordings</b>?
+If it does, custom looks are worth building. If not, nothing will ever need to be flashed.</p>
+
+<div class="box"><b>Nothing in this kit installs or changes firmware.</b> It contains no firmware at all.
+It uses two features of your existing firmware: a backup it can write to the card, and a settings file it reads from the card.
+The test changes two picture settings, and the last step puts them back.</div>
+
+<h2>What you need</h2>
+<ul>
+<li>Your PowerPlay with charged batteries, and its microSD card.</li>
+<li>Your usual video source for recording (goggles or receiver on the AV cable, FPV camera powered).</li>
+<li>A Windows PC with a card reader.</li>
+</ul>
+
+<h2>What you do</h2>
+<ol>
+<li>Unzip this folder somewhere on the PC (for example <code>Documents\PowerPlay-Test</code>).</li>
+<li>Put the microSD card in the PC and double-click <b><code>OpenPlay-Test.cmd</code></b>.
+<br><small>If Windows says "Windows protected your PC", click <i>More info</i>, then <i>Run anyway</i>.
+The scripts are plain text you can open in Notepad.</small></li>
+<li>Do what it tells you with the PowerPlay. Then put the card back in the PC and double-click <code>OpenPlay-Test.cmd</code> again.</li>
+<li>Repeat until it says <b>TEST COMPLETE</b>. That takes 4 rounds, about 15 minutes in all.</li>
+<li>Send me the file <code>My-Results\OpenPlay-Test-Results.txt</code>. Keep the <code>My-Results</code> folder:
+it holds the backup of your PowerPlay's memory, if your firmware could make one.</li>
+</ol>
+
+<h2>The 4 rounds, so nothing surprises you</h2>
+<table>
+<tr><th>Round</th><th>On the PowerPlay</th><th>Why</th></tr>
+<tr><td>1. Backup</td><td>Switch on, wait 3 minutes, switch off. It may freeze: if the button doesn't respond, pop out the batteries.</td>
+<td>Your firmware copies its memory to the card and then deliberately stops. This saves your original firmware (v1), which exists nowhere else.</td></tr>
+<tr><td>2. Test</td><td>Switch on, off, on. Point the FPV camera at something colourful. Press the rocker to record 20 seconds, then press it again to stop. Switch off.</td>
+<td>A settings file turns the colour almost off and the contrast up to maximum.</td></tr>
+<tr><td>3. Answers</td><td>Nothing. On the PC, watch the recording (the script can open it) and answer 2 questions.</td>
+<td>Is the recording grey and harsh, or normal?</td></tr>
+<tr><td>4. Restore</td><td>Switch on, off, on.</td><td>Puts colour and contrast back to 50, the factory values.</td></tr>
+</table>
+
+<div class="box warn"><b>If something odd happens:</b> pop out the batteries, then start again. Nothing in this test
+can damage the firmware. To start the whole test over, double-click <code>Restart-Test.cmd</code>.
+If your contrast or colour stays odd at the end, set CONTRAST and SATURATION back to the middle in the PowerPlay's menu.</div>
+
+<h2>What the answers mean</h2>
+<table>
+<tr><th>Recording</th><th>Meaning</th></tr>
+<tr><td>Grey and harsh</td><td>The colour processing reaches the recordings, so custom looks are possible. Next step: a safe way to install them.</td></tr>
+<tr><td>Normal colour, while the screen was grey</td><td>The processing only affects the screen. Looks would not be recorded, so there is no point flashing anything.</td></tr>
+<tr><td>Normal, and the script says the file was "NOT read"</td><td>Your v1 firmware doesn't support this test. Nothing changed. I'll suggest another way.</td></tr>
+</table>
+</body>
+</html>

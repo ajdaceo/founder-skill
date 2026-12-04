@@ -5,6 +5,45 @@ helper says `RECOVERY PROVEN`.** That means an SPI programmer has read your
 flash chip twice, giving identical, valid results. If a programmer can read the
 chip reliably, it can also write it.
 
+## 0. Without opening the case or buying anything?
+
+**Short answer: not for a PowerPlay that no longer starts.** These are the options
+investigated (December 2026), using the boot loader's code, the public Mercury5 SDK
+and the linux-chenxing hardware notes:
+
+| Route | Needs | Verdict |
+|---|---|---|
+| SD-card updater | The application must start | Works only while the firmware still starts. That is the case this section is about |
+| Boot loader SD path (loads an `RTK…` file from the card) | Boot strap value `0x4000` at power-on | The strap is read from hardware pins. **No button or file selects it** |
+| Boot ROM SD / USB / UART boot | Strap pins = the flash chip's own SPI lines held high or low at power-on | **Case open.** For SD boot: flash data-out held low during power-on (tweezers or a wire, no purchase). The card image format is unverified |
+| Boot loader "Keyin for ICE load" | 3.3 V serial console pads | **Case open**, plus a USB-serial adapter or a Raspberry Pi/Arduino you already own |
+| I2C ISP (flash access through the PM_UART pins) | Same pads, I2C adapter (a Raspberry Pi works) | **Case open**. Proven on other Mercury5 boards, not on this one |
+| USB-C | — | Stock v1 has no USB data function at all (Quick Start Guide). USB boot is another strap mode |
+
+So every route that can repair a PowerPlay which no longer starts needs the case
+opened. The ones needing nothing bought are the SD-boot strap and, if you own a
+Raspberry Pi, the I2C ISP route. Neither has been tried on a PowerPlay, so neither is
+"proven".
+
+**What can be done without either, to make recovery unlikely to be needed:**
+
+1. **Colour test first** (the test kit). If looks don't reach recordings, nothing is
+   ever flashed.
+2. **Keep your own v1.** The test kit's backup round saves the complete original
+   firmware, if v1 has the feature (v2 does).
+3. **Build OpenPlay on your own v1 instead of v2.** Installing official v2 rewrites the
+   boot loader with ImmersionRC's "beta" version. That is the single largest unknown.
+   With your v1 backup, OpenPlay can be ported to v1: the update then writes back your
+   own, byte-identical boot loader and changes only the application. Inside the
+   application, OpenPlay's only code that runs before the SD updater is a pass-through
+   that is proven byte-identical to stock in emulation. A failure after that point is
+   fixed with the SD card. Estimated porting effort: 1–2 days, using the existing tools.
+4. **Charged batteries for any update.** Power loss mid-update is the one failure no
+   software design can prevent.
+
+The programmer route below stays the only proven repair. It needs the case opened
+(screws only), the batteries removed, and about A$20–30 of hardware.
+
 ## 1. Why the SD card is not a recovery method
 
 ```
@@ -40,8 +79,8 @@ before running it.
 ## 3. Prove recovery (reads only; nothing is written)
 
 1. Power off and unplug all cables (USB-C, video).
-2. Open the case and photograph both sides of the board. **Disconnect the battery
-   connector** (the clip must never be attached while the board has power). Find the
+2. **Pop out both batteries** (the clip must never be attached while the board has
+   power). Open the case and photograph both sides of the board. Find the
    **8-pin flash chip** (8 MiB / 64 Mbit). Typical markings: `25Q64`, `W25Q64`,
    `GD25Q64`, `MX25L64`, `XM25QH64`, `EN25QH64`. It is usually near the main
    processor. Note the dot or notch marking **pin 1**.
@@ -76,11 +115,11 @@ your SD backup (`PowerPlay-original-NOR-*.bin`).
 > **Never write `powerplay.bin` with a programmer.** It is an update container with a
 > 32-byte header, and the chip needs a raw image. Writing it gives a dead device.
 
-1. Unplug the battery and all cables. Attach the clip (red wire on pin 1).
+1. Remove both batteries and all cables. Attach the clip (red wire on pin 1).
 2. NeoProgrammer: **Detect**, then **Open** your backup file.
 3. **Erase**, then **Write**, then **Verify**. All three must report success. NeoProgrammer
    can also do "Erase + Write + Verify" in one go.
-4. Remove the clip, reconnect the battery, and power on. You are back to exactly the
+4. Remove the clip, put the batteries back, and power on. You are back to exactly the
    firmware and settings you had when the read was taken (v1 0001.0032.0055 if you
    read it before step 7).
 

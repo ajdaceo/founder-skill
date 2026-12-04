@@ -80,12 +80,49 @@ def version():
     raise SystemExit("version not found")
 
 
+TEST_KIT_FILES = {
+    "START-HERE.html": "package/testkit/START-HERE.html",
+    "OpenPlay-Test.cmd": "package/OpenPlay-Test.cmd",
+    "Restart-Test.cmd": "package/testkit/Restart-Test.cmd",
+    "Tools/Common.ps1": "package/Tools/Common.ps1",
+    "Tools/OpenPlay-Test.ps1": "package/Tools/OpenPlay-Test.ps1",
+}
+
+
+TEST_KIT_VERSION = "1"
+
+
+def make_test_kit(ver):
+    """Hardware test kit: no firmware of any kind, so nothing in it can flash the device."""
+    name = f"PowerPlay-Colour-Test-{TEST_KIT_VERSION}"
+    out = os.path.join(ROOT, "build", name + ".zip")
+    files = {}
+    for rel, src in TEST_KIT_FILES.items():
+        with open(os.path.join(ROOT, src), "rb") as f:
+            files[rel] = f.read()
+    for rel, data in files.items():
+        if rel.endswith(".bin") or data[:4] in (b"AITS", b"MCR5"):
+            raise SystemExit(f"test kit must not carry firmware ({rel})")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for rel in sorted(files):
+            z.writestr(f"{name}/{rel}", files[rel])
+    print(f"wrote {out} ({os.path.getsize(out)} bytes)")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stock-zip", required=True)
+    ap.add_argument("--stock-zip")
     ap.add_argument("--skip-tests", action="store_true")
+    ap.add_argument("--test-kit", action="store_true",
+                    help="build only the no-firmware hardware test kit (needs no vendor files)")
     a = ap.parse_args()
     ver = version()
+    if a.test_kit:
+        return make_test_kit(ver)
+    if not a.stock_zip:
+        ap.error("--stock-zip is required for the full package")
 
     with open(a.stock_zip, "rb") as f:
         vendor_zip = f.read()
@@ -134,7 +171,8 @@ def main():
     with open(build_editor.build(), "rb") as f:
         files["Looks/OpenPlay-Looks-Editor.html"] = f.read()
     pkg = os.path.join(ROOT, "package")
-    for dp, _, fns in os.walk(pkg):
+    for dp, dns, fns in os.walk(pkg):
+        dns[:] = [d for d in dns if d != "testkit"]
         for fn in fns:
             p = os.path.join(dp, fn)
             with open(p, "rb") as f:
