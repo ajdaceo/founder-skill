@@ -1,0 +1,6 @@
+build/
+__pycache__/
+*.pyc
+# vendor firmware is never committed
+*.bin
+!sdcard/*.TXT

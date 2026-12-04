@@ -1,0 +1,91 @@
+# Safety, backups and recovery
+
+Read this before installing anything. **Nothing in this project has been run on a
+real PowerPlay yet.** All testing so far is static analysis and emulation (`TESTING.md`).
+
+## 1. How the device boots, and why it matters
+
+```
+power on → IPL (NOR 0x2000) → loads the application (NOR 0xD000) → app mounts SD
+                                                                   └→ SD update check (powerplay.bin)
+```
+
+The SD-card updater lives inside the **application**. The IPL does not have it.
+So **if a modified application crashes before the SD card is mounted, the device
+cannot reflash itself from SD.** Recovery then needs an external SPI programmer
+(§4, level 3).
+
+How OpenPlay is designed around this:
+
+* **Before the first SD mount, OpenPlay changes nothing.** The DLC/matrix
+  filters and the bitrate hook pass values straight through until a card has been
+  read. The emulator confirms the output is byte-identical to stock (`test_passthrough_*`).
+* All new behaviour starts in `fx_sd_mounted`. That runs *after* the stock update,
+  NOR-dump and MCU checks, and it does nothing while `powerplay.bin` is on the card.
+  A bad `LOOKS.TXT` can therefore never stop you reflashing.
+* Effects live in RAM only. Remove `LOOKS.TXT` (or add `NOFX.TXT`) and reboot,
+  and the device behaves as stock.
+* The payload sits in DRAM that the stock firmware never uses. The IPL loads it
+  because the app header's block count grows from 0x44A to 0x44E, still below the
+  first byte the firmware zeroes. The page tables map this range RW and executable.
+* The builder refuses any base image except the exact stock file. It checks every
+  replaced instruction before patching.
+
+**Residual risks** (things emulation cannot prove):
+
+1. A hardware-level difference between v1 (your current firmware) and the v2
+   base, for example a different IPL. The updater rewrites the IPL from the v2
+   image too, exactly as the official v2 update does. That is why you install
+   official stock v2 first (INSTALL step 2).
+2. Calling the VIP drivers from the SD-mount context (re-applying a look) on
+   real hardware. This affects only cards carrying `LOOKS.TXT`, so it is recoverable
+   by removing the file.
+3. Bitrates above 8 Mbps may stress the encoder or the SD card. This is off unless you set it.
+4. Power loss **during** any firmware update (stock or OpenPlay) can leave the
+   NOR half-written. Use a charged battery and do not interrupt the update.
+
+## 2. Make a full backup first (no tools needed)
+
+The stock application has a built-in NOR dump (`FIRMWARE_FORMAT.md` §4). It was
+confirmed in the v2 image. **Whether v1 0001.0032.0055 has it is unknown.**
+
+1. Use a FAT32 microSD card (≤ 32 GB) with at least 16 MB free.
+2. Create an **empty** file named `DumpNor2SD.bin` in the root of the card. On Windows:
+   right-click → New → Text Document, then rename it, including the extension.
+3. Make sure `powerplay.bin` is **not** on the card.
+4. Insert the card and power on. The device copies the NOR to that file, then
+   deliberately **freezes**.
+5. Wait 2 minutes, then power off. Hold the power button about 10 s. If it will not turn
+   off, disconnect or run down the battery.
+6. On the PC, `DumpNor2SD.bin` should now be **8,388,608 bytes**. Copy it somewhere
+   safe, in two places. Rename it, e.g. `powerplay_v1_0032_0055_nor.bin`.
+7. **Delete `DumpNor2SD.bin` from the card**, or the device will dump and freeze on
+   every boot.
+
+If the file is still 0 bytes, your v1 firmware lacks this feature. You can still
+proceed, but the only full backup would then be an SPI-programmer read (§4, level 3).
+
+`python3 tools/ppfw.py pack powerplay_v1_nor.bin powerplay.bin` turns a dump into an
+installable update file that restores v1, via the same SD procedure. This is untested.
+
+## 3. Versioned files to keep
+
+| File | Source | Purpose |
+|---|---|---|
+| `powerplay_v1_…_nor.bin` | Your device (§2) | Full original backup (v1 + your settings) |
+| `powerplayv2_0032_01.zip` | ImmersionRC website | Official stock v2, the patch base and the revert target |
+| `openplay-0.1.0-powerplay.bin` + `.manifest.json` | `tools/build.py` | The modified build. The manifest lists every change |
+
+## 4. Recovery ladder
+
+| Level | Situation | Action |
+|---|---|---|
+| 0 | A look is wrong or ugly | Edit `LOOKS.TXT`, set `active = none`, or add an empty `NOFX.TXT`, then reboot |
+| 1 | Anything odd, device still boots | Copy **stock** `powerplay.bin` to the card and power on. Standard update; there is no version check, so going back is allowed |
+| 2 | Device boots but crashes when a card is inserted | Power on **without** a card, then insert a card that holds only stock `powerplay.bin`. If it still fails, try a freshly formatted card with only that file |
+| 3 | No boot at all | External SPI-NOR programmer (e.g. CH341A + SOIC-8 clip, ~US$10–15) to write your §2 backup (or the stock NOR image `nor.bin` from `ppfw.py unpack`) directly to the flash chip. Requires opening the case |
+| 3b | Alternative to 3 (unverified) | The IPL has an SD-boot path selected by a hardware boot strap (`FIRMWARE_FORMAT.md` §2a). Its pin and file name are not yet identified |
+| — | UART console | 3.3 V TTL pads give the `UART>` shell and boot logs. Very useful for diagnosis; pinout not yet identified |
+
+Level 3 is the worst case and is why §2 matters: with a NOR backup, even a full
+brick is a one-hour hardware fix rather than a loss.

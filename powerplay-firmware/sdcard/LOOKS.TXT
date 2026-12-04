@@ -1,0 +1,76 @@
+# OpenPlay looks file. Copy it to the root of the PowerPlay's microSD card.
+# The look is applied when the card is mounted (at power-on or on insertion).
+# Edit "active" to choose a look: a name below, its number (1 = first), or "none".
+# Full reference: docs/LOOKS.md.  Lines starting with # are comments.
+
+active = cinema
+
+[system]
+# Recording bitrate. 100 = stock. These lines raise the 8 Mbps stock ceiling.
+# Untested on hardware: start with the conservative values shown and check
+# your footage for dropped frames before going higher. Hard limit is 24000.
+bitrate_pct = 100
+bitrate_max_kbps = 0
+log = 1
+
+[natural]
+# Identical to stock. Use it to compare against other looks.
+
+[cinema]
+# Gentle S-curve, slightly lifted blacks, restrained colour.
+saturation = 85
+contrast = 20
+out_black = 10
+
+[punch]
+# Vivid FPV-style: more colour and contrast.
+saturation = 135
+contrast = 30
+
+[crush]
+# Deep blacks and hard contrast.
+black = 28
+contrast = 35
+saturation = 110
+
+[fade]
+# Washed-out film look: low contrast, lifted blacks, rolled-off whites.
+contrast = -20
+out_black = 30
+out_white = 225
+saturation = 75
+
+[mono]
+# Black and white.
+saturation = 0
+contrast = 20
+
+[noir]
+# High-contrast black and white.
+saturation = 0
+black = 20
+contrast = 50
+
+[bleach]
+# Bleach-bypass: desaturated with hard contrast.
+saturation = 45
+contrast = 40
+
+[dream]
+# Bright, soft and airy.
+gamma = 130
+out_black = 16
+contrast = -10
+saturation = 90
+
+[poster]
+# Posterised luma bands (graphic look).
+posterize = 6
+
+[solar]
+# Solarised highlights. EXPERIMENTAL: the hardware may reject non-monotonic curves.
+solarize = 170
+
+[negative]
+# Luma negative. EXPERIMENTAL: the hardware may reject non-monotonic curves.
+invert = 1
