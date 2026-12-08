@@ -82,3 +82,5 @@ See `OWNER_ACTIONS.md`. Silence is not consent.
 - Email limited companies and LLPs only; opt-out in every message; disclose AI operation; owner named as human contact.
 - Revenue recorded only from processor records. Replies are signals, not sales.
 - No spend outside an approved envelope.
+
+<!-- last run 2026-12-08T12:37:04Z: no change; blocked on owner step A -->
