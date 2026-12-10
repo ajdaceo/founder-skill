@@ -68,7 +68,7 @@
     "Standing authorisations A1-A8 (none in force)",
     "Employment-contract clauses"
   ],
-  "last_verified_progress": "2026-12-09T18:36:52Z: no change; blocked on owner step A",
+  "last_verified_progress": "2026-12-10T15:37:09Z: no change; blocked on owner step A",
   "next_checkpoint": "Owner reply to the setup request; next scheduled run checks OWNER_ACTIONS.md and network access first",
   "programme": {
     "start": "2026-11-27",
