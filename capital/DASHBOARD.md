@@ -1,4 +1,4 @@
-<!-- last run 2026-12-12T12:37:00Z: no change; blocked on owner step A -->
+<!-- last run 2026-12-12T15:37:10Z: no change; blocked on owner step A -->
 # CAPITAL dashboard
 
 Updated 2026-11-29 15:37 UTC by the operator (E4 reply templates and privacy-page draft written; open web unreachable; blocked on owner step A). This is the one place to see CAPITAL's position; it is revised at the end of every run.
@@ -99,4 +99,4 @@ One step at a time. **Current step: A, create the private repository** (`infrast
 2. E6: send to the ready firms, five on day one. **Milestone: first genuine customer interaction.** Judged ten days after the first send. **Milestone M4 if one pays: first independent customer payment.**
 3. E4: send the 28 emails alongside E6. Go or no-go on statutory requests 14 days later.
 4. Weekly: radar pass, paper books, this dashboard, Friday report.
-<!-- last run 2026-12-11T00:36:53Z: no change; Friday report sent; blocked on owner step A -->
+<!-- last run 2026-12-12T15:37:10Z: no change; blocked on owner step A -->
