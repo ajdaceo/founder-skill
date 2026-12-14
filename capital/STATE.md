@@ -1,4 +1,4 @@
-# State (updated 2026-11-28 02:50 UTC)
+<!-- last run 2026-12-14T09:37:05Z: no change; blocked on owner step A -->
 
 ## Latest (2026-11-28 02:50 UTC)
 - Owner instruction `history/2026-11-28-owner-p1-p2-conditional.md`: P1 and P2 approved in principle with four conditions; P3 pending demand; private canonical repository and operator push to be resolved first; exposure to be assessed; E6 lawfulness, accuracy and non-exclusivity to be verified; Sonnet for routine operation, Haiku for routine subagents, Fable or Opus only where necessary; set-up one step at a time.
