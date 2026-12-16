@@ -68,7 +68,7 @@
   "Standing authorisations A1-A8 (none in force)",
   "Employment-contract clauses"
  ],
- "last_verified_progress": "2026-12-16T06:36:59Z: no change; repo still public; no MOVED/STOP/owner reply; conditions NOT MET; blocked on step A; 11 days to review deadline",
+ "last_verified_progress": "2026-12-16T09:36:52Z: no change; repo still public; capital-ops not accessible; no MOVED/STOP/owner reply; conditions NOT MET; blocked on step A; 11 days to review deadline",
  "next_checkpoint": "Owner reply to the setup request; next scheduled run checks OWNER_ACTIONS.md and network access first",
  "programme": {
   "start": "2026-11-27",
