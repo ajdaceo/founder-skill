@@ -1,4 +1,4 @@
-<!-- last run 2026-12-16T09:36:52Z: no change; blocked on owner step A -->
+<!-- last run 2026-12-16T12:37:00Z: no change; blocked on owner step A; reminder sent -->
 # CAPITAL dashboard
 
 Updated 2026-12-13 06:40 UTC by the operator (no change this run; E4 reply templates and privacy-page draft written; open web unreachable; blocked on owner step A). This is the one place to see CAPITAL's position; it is revised at the end of every run.
