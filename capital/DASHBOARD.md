@@ -1,7 +1,7 @@
-<!-- last run 2026-12-18T06:37:13Z: no change; blocked on owner step A -->
+<!-- last run 2026-12-18T15:37:01Z: no change; blocked on owner step A -->
 # CAPITAL dashboard
 
-Updated 2026-12-18T06:37:13Z by the operator (no change; blocked on owner step A). This is the one place to see CAPITAL's position; it is revised at the end of every run.
+Updated 2026-12-18T15:37:01Z by the operator (no change; blocked on owner step A). This is the one place to see CAPITAL's position; it is revised at the end of every run.
 Key: **[V]** verified result · **[E]** estimate · **[A]** assumption · **[U]** built but untested.
 
 ## Money [V]
