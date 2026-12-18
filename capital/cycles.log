@@ -282,3 +282,5 @@
 2026-12-17T18:37:05Z operator: stopping: critical owner approval (step A private repo) blocks outward work. Next executable action: on owner confirming step A/B, run E6 re-check and infrastructure test
 2026-12-17T21:36:54Z operator: no change; repo still public; capital-ops not accessible; no MOVED/STOP/owner commits; conditions NOT MET; not Friday; reminder not repeated (sent 2026-12-17T09:36:57Z); radar next 2026-12-21
 2026-12-17T21:36:54Z operator: stopping: critical owner approval (step A private repo) blocks outward work. Next executable action: on owner confirming step A/B, run E6 re-check and infrastructure test
+2026-12-18T00:37:06Z operator: Friday weekly report sent to owner via notification; no change; repo public; conditions NOT MET; radar next 2026-12-21
+2026-12-18T00:37:06Z operator: stopping: critical owner approval (step A private repo) blocks outward work. Next executable action: on owner confirming step A/B, run E6 re-check and infrastructure test

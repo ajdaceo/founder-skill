@@ -85,3 +85,4 @@ See `OWNER_ACTIONS.md`. Silence is not consent.
 - No spend outside an approved envelope.
 
 <!-- last run 2026-12-15T21:37:01Z: no change; blocked on owner step A -->
+- 2026-12-18T00:37:06Z Friday weekly report: no change, blocked on step A
