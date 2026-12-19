@@ -1,4 +1,4 @@
-<!-- last run 2026-12-19T09:36:58Z: no change; blocked on owner step A -->
+<!-- last run 2026-12-19T12:36:56Z: no change; blocked on owner step A -->
 # CAPITAL dashboard
 
 Updated 2026-12-19T09:36:58Z by the operator (no change; blocked on owner step A). This is the one place to see CAPITAL's position; it is revised at the end of every run.
