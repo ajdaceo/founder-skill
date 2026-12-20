@@ -1,5 +1,5 @@
 # State (updated 2026-11-28 02:50 UTC)
-<!-- last run 2026-12-15T21:37:01Z: no change; blocked on owner step A -->
+<!-- last run 2026-12-20T03:36:48Z: no change; blocked on owner step A -->
 
 ## Latest (2026-11-28 02:50 UTC)
 - Owner instruction `history/2026-11-28-owner-p1-p2-conditional.md`: P1 and P2 approved in principle with four conditions; P3 pending demand; private canonical repository and operator push to be resolved first; exposure to be assessed; E6 lawfulness, accuracy and non-exclusivity to be verified; Sonnet for routine operation, Haiku for routine subagents, Fable or Opus only where necessary; set-up one step at a time.
@@ -84,5 +84,5 @@ See `OWNER_ACTIONS.md`. Silence is not consent.
 - Revenue recorded only from processor records. Replies are signals, not sales.
 - No spend outside an approved envelope.
 
-<!-- last run 2026-12-15T21:37:01Z: no change; blocked on owner step A -->
+<!-- last run 2026-12-20T03:36:48Z: no change; blocked on owner step A -->
 - 2026-12-18T00:37:06Z Friday weekly report: no change, blocked on step A
